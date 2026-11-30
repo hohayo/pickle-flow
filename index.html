@@ -242,10 +242,10 @@
 
         <!-- 輪轉模式說明 -->
         <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
-          <label class="block text-xs font-bold text-slate-600 mb-2">場次輪轉機制</label>
-          <div class="h-10 px-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
-            <span class="text-xs font-black text-emerald-700">雙排交錯強制拆對</span>
-            <span class="text-[11px] font-bold text-emerald-600">不綁固定搭檔</span>
+          <label class="block text-xs font-bold text-slate-600 mb-2">場次輪轉方式</label>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" onclick="selectRotationMode('SPLIT')" id="mode-btn-SPLIT" class="rotation-mode-btn h-10 rounded-xl text-xs transition leading-tight px-1">拆對輪轉<br><span class="text-[10px] font-bold opacity-80">可設部分搭檔</span></button>
+            <button type="button" onclick="selectRotationMode('TEAMS')" id="mode-btn-TEAMS" class="rotation-mode-btn h-10 rounded-xl text-xs transition leading-tight px-1">全部固定搭檔<br><span class="text-[10px] font-bold opacity-80">以隊輪流上場</span></button>
           </div>
         </div>
       </div>
@@ -253,13 +253,28 @@
       <!-- 球友姓名編輯網格 -->
       <div class="mb-6">
         <div class="flex flex-wrap items-center justify-between gap-1 mb-3">
-          <span class="text-xs font-black text-slate-700">球友名單編輯（前 4 位自動進入第 1 場開打）</span>
-          <span class="text-[11px] font-bold text-slate-500">
+          <span id="setup-grid-title" class="text-xs font-black text-slate-700">球友名單編輯（前 4 位自動進入第 1 場開打）</span>
+          <span id="setup-grid-hint" class="text-[11px] font-bold text-slate-500">
             <span class="text-sky-600">#1~2 隊伍 A</span> ｜ <span class="text-orange-600">#3~4 隊伍 B</span> ｜ #5 起平均進左右排隊
           </span>
         </div>
         <div id="setup-players-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
           <!-- 由 JS 動態生成輸入框 -->
+        </div>
+
+        <!-- 部分固定搭檔設定（拆對輪轉模式） -->
+        <div id="setup-pairs-panel" class="mt-4 bg-violet-50/60 border border-violet-200 rounded-2xl p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-1 mb-2">
+            <span class="text-xs font-black text-violet-800">🔗 固定搭檔（選填）</span>
+            <span class="text-[11px] font-bold text-violet-600">綁定的兩人永遠同隊上場，其他人照常拆對輪轉</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="setup-pair-a" class="flex-1 min-w-[110px] h-9 bg-white border border-violet-200 rounded-lg px-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-violet-500"></select>
+            <span class="text-violet-500 font-black text-sm">＋</span>
+            <select id="setup-pair-b" class="flex-1 min-w-[110px] h-9 bg-white border border-violet-200 rounded-lg px-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-violet-500"></select>
+            <button type="button" onclick="addSetupPair()" class="h-9 px-3.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-black shadow-sm transition">綁定</button>
+          </div>
+          <div id="setup-pairs-list" class="flex flex-wrap gap-1.5 mt-2.5"></div>
         </div>
       </div>
 
@@ -413,17 +428,20 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h3 class="font-black text-sm sm:text-base text-slate-900 flex items-center gap-2">
-              🔄 場邊雙排交錯排隊區
+              <span id="queue-title">🔄 場邊雙排交錯排隊區</span>
               <span id="queue-total-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">場下 6 人</span>
             </h3>
-            <p class="text-[11px] text-slate-500 mt-0.5">每場結束後：勝隊拆入左右隊尾、敗隊拆入左右隊尾；下場由左右排頭前 2 人組隊進場</p>
+            <p id="queue-desc" class="text-[11px] text-slate-500 mt-0.5">每場結束後：勝隊拆入左右隊尾、敗隊拆入左右隊尾；下場由左右排頭前 2 人組隊進場</p>
           </div>
           <div id="next-up-preview" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800">
             下一場預告：載入中...
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 sm:gap-4">
+        <!-- 全部固定搭檔模式：單一隊伍排隊 -->
+        <div id="team-queue-list" class="hidden flex flex-col gap-2 min-h-[150px]"></div>
+
+        <div id="split-queue-grid" class="grid grid-cols-2 gap-3 sm:gap-4">
           <!-- 左排隊伍 (天藍主題) -->
           <div class="bg-sky-50/50 border border-sky-200 rounded-2xl p-3 flex flex-col">
             <div class="flex items-center justify-between border-b border-sky-200/70 pb-2 mb-2.5">
@@ -672,13 +690,27 @@
 
       <!-- 新增球友 -->
       <div class="mb-5">
-        <label class="block text-xs font-bold text-slate-600 mb-1.5">臨時加入新球友（自動排入人數較少的排隊尾端）</label>
-        <div class="flex gap-2">
-          <input id="new-player-name" type="text" placeholder="輸入新球友姓名..." class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-500" />
+        <label id="roster-add-label" class="block text-xs font-bold text-slate-600 mb-1.5">臨時加入新球友（自動排入人數較少的排隊尾端）</label>
+        <div class="flex flex-wrap gap-2">
+          <input id="new-player-name" type="text" placeholder="輸入新球友姓名..." class="flex-1 min-w-[120px] bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-500" />
+          <input id="new-player-name-2" type="text" placeholder="搭檔姓名..." class="hidden flex-1 min-w-[120px] bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-500" />
           <button onclick="addMidGamePlayer()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-sm transition">
             + 加入排隊
           </button>
         </div>
+      </div>
+
+      <!-- 中途綁定 / 解除固定搭檔（拆對輪轉模式） -->
+      <div id="roster-pair-section" class="mb-5 bg-violet-50/60 border border-violet-200 rounded-2xl p-3">
+        <label class="block text-xs font-black text-violet-800 mb-1">🔗 固定搭檔</label>
+        <p class="text-[11px] text-violet-600 mb-2">只能綁定兩位場下球友；綁定後兩人會排在一起，同隊上場。</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="roster-pair-a" class="flex-1 min-w-[100px] h-9 bg-white border border-violet-200 rounded-lg px-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-violet-500"></select>
+          <span class="text-violet-500 font-black text-sm">＋</span>
+          <select id="roster-pair-b" class="flex-1 min-w-[100px] h-9 bg-white border border-violet-200 rounded-lg px-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-violet-500"></select>
+          <button type="button" onclick="addMidGamePair()" class="h-9 px-3 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-black shadow-sm transition">綁定</button>
+        </div>
+        <div id="roster-pairs-list" class="flex flex-wrap gap-1.5 mt-2.5"></div>
       </div>
 
       <!-- 現有球友列表 -->
@@ -724,6 +756,9 @@
     let appState = {
       view: 'SETUP',
       targetScore: 11,
+      rotationMode: 'SPLIT', // 'SPLIT' 拆對輪轉（可設部分固定搭檔）| 'TEAMS' 全部固定搭檔
+      pairs: [],
+      teamQueue: [],
       matchNumber: 1,
       splitToggle: false,
       animSpeed: 'normal', // 'normal' (0.65s) | 'slow' (1.35s)
@@ -739,6 +774,7 @@
     };
 
     let setupDraftNames = Array.from({ length: 10 }, (_, i) => PRESET_CHINESE_NAMES[i]);
+    let setupPairs = []; // 拆對輪轉模式的部分固定搭檔：[[名單索引, 名單索引], ...]
 
     // ==================== Toast 訊息提示 ====================
     function showToast(msg, type = 'info') {
@@ -776,6 +812,10 @@
           const parsed = JSON.parse(raw);
           if (parsed && parsed.view === 'DASHBOARD' && Array.isArray(parsed.players) && parsed.players.length >= 6) {
             appState = parsed;
+            // 舊存檔沒有搭檔欄位
+            if (!appState.rotationMode) appState.rotationMode = 'SPLIT';
+            if (!Array.isArray(appState.pairs)) appState.pairs = [];
+            if (!Array.isArray(appState.teamQueue)) appState.teamQueue = [];
             return true;
           }
         }
@@ -786,34 +826,87 @@
     }
 
     // ==================== 開賽名單設定精靈 ====================
+    function setupPartnerIdx(idx) {
+      const pr = setupPairs.find(p => p.includes(idx));
+      if (!pr) return null;
+      return pr[0] === idx ? pr[1] : pr[0];
+    }
+
     function renderSetupInputs() {
       const grid = document.getElementById('setup-players-grid');
       const count = setupDraftNames.length;
+      const teamsMode = appState.rotationMode === 'TEAMS';
       document.getElementById('setup-count').value = count;
       grid.innerHTML = '';
+
+      // 輪轉方式按鈕狀態
+      document.querySelectorAll('.rotation-mode-btn').forEach(btn => {
+        const active = btn.id === `mode-btn-${appState.rotationMode}`;
+        btn.className = 'rotation-mode-btn h-10 rounded-xl text-xs transition leading-tight px-1 ' +
+          (active ? 'bg-emerald-600 text-white font-black shadow-sm' : 'bg-white border border-slate-200 text-slate-600 font-bold hover:bg-slate-100');
+      });
+
+      document.getElementById('setup-pairs-panel').classList.toggle('hidden', teamsMode);
+      const title = document.getElementById('setup-grid-title');
+      const hint = document.getElementById('setup-grid-hint');
+
+      // 每個名單位置的角色標籤
+      const roleOf = {};
+      if (teamsMode) {
+        title.textContent = '隊伍名單編輯（每 2 人一隊，第 1、2 隊先上場）';
+        hint.innerHTML = '<span class="text-sky-600">第 1 隊 → 隊伍 A</span> ｜ <span class="text-orange-600">第 2 隊 → 隊伍 B</span> ｜ 第 3 隊起依序排隊';
+      } else {
+        const layout = buildInitialSplitLayout([...Array(count).keys()], setupPartnerIdx);
+        layout.courtA.forEach(i => { roleOf[i] = 'A'; });
+        layout.courtB.forEach(i => { roleOf[i] = 'B'; });
+        layout.left.forEach(i => { roleOf[i] = 'L'; });
+        layout.right.forEach(i => { roleOf[i] = 'R'; });
+        title.textContent = setupPairs.length
+          ? '球友名單編輯（固定搭檔會同隊進場）'
+          : '球友名單編輯（前 4 位自動進入第 1 場開打）';
+        hint.innerHTML = setupPairs.length
+          ? '標籤顯示開賽時的位置；🔗 為固定搭檔'
+          : '<span class="text-sky-600">#1~2 隊伍 A</span> ｜ <span class="text-orange-600">#3~4 隊伍 B</span> ｜ #5 起平均進左右排隊';
+      }
 
       setupDraftNames.forEach((name, idx) => {
         let roleTag = '';
         let borderClass = 'border-slate-200 bg-slate-50';
-        if (idx === 0 || idx === 1) {
-          roleTag = '<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-sky-100 text-sky-700">隊伍 A</span>';
-          borderClass = 'border-sky-300 bg-sky-50/50';
-        } else if (idx === 2 || idx === 3) {
-          roleTag = '<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-orange-100 text-orange-700">隊伍 B</span>';
-          borderClass = 'border-orange-300 bg-orange-50/50';
+        if (teamsMode) {
+          const teamNo = Math.floor(idx / 2) + 1;
+          if (teamNo === 1) {
+            roleTag = '<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-sky-100 text-sky-700">第 1 隊・A</span>';
+            borderClass = 'border-sky-300 bg-sky-50/50';
+          } else if (teamNo === 2) {
+            roleTag = '<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-orange-100 text-orange-700">第 2 隊・B</span>';
+            borderClass = 'border-orange-300 bg-orange-50/50';
+          } else {
+            roleTag = `<span class="text-[10px] font-bold text-violet-600">第 ${teamNo} 隊</span>`;
+            borderClass = teamNo % 2 ? 'border-violet-200 bg-violet-50/40' : 'border-slate-200 bg-slate-50';
+          }
         } else {
-          const isLeftQ = (idx - 4) % 2 === 0;
-          roleTag = isLeftQ
-            ? '<span class="text-[10px] font-bold text-sky-600">左排等待</span>'
-            : '<span class="text-[10px] font-bold text-orange-600">右排等待</span>';
+          const role = roleOf[idx];
+          if (role === 'A') {
+            roleTag = '<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-sky-100 text-sky-700">隊伍 A</span>';
+            borderClass = 'border-sky-300 bg-sky-50/50';
+          } else if (role === 'B') {
+            roleTag = '<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-orange-100 text-orange-700">隊伍 B</span>';
+            borderClass = 'border-orange-300 bg-orange-50/50';
+          } else if (role === 'L') {
+            roleTag = '<span class="text-[10px] font-bold text-sky-600">左排等待</span>';
+          } else {
+            roleTag = '<span class="text-[10px] font-bold text-orange-600">右排等待</span>';
+          }
+          const pt = setupPartnerIdx(idx);
+          if (pt !== null) roleTag = `<span class="text-[10px] font-black text-violet-600">🔗#${pt + 1}</span> ` + roleTag;
         }
 
         const wrap = document.createElement('div');
         wrap.className = `border ${borderClass} rounded-xl p-2 flex flex-col gap-1`;
         wrap.innerHTML = `
-          <div class="flex items-center justify-between px-0.5">
+          <div class="flex items-center justify-between gap-1 px-0.5">
             <span class="text-[10px] font-black text-slate-400">#${idx + 1}</span>
-            ${roleTag}
+            <span class="flex items-center gap-1">${roleTag}</span>
           </div>
           <input type="text" value="${escapeHtml(name)}" oninput="updateDraftName(${idx}, this.value)"
             placeholder="球友 ${idx + 1}"
@@ -821,19 +914,79 @@
         `;
         grid.appendChild(wrap);
       });
+
+      renderSetupPairs();
+    }
+
+    function renderSetupPairs() {
+      if (appState.rotationMode === 'TEAMS') return;
+      const label = i => `#${i + 1} ${setupDraftNames[i] || ''}`.trim();
+      const free = [...Array(setupDraftNames.length).keys()].filter(i => setupPartnerIdx(i) === null);
+      const opts = free.map(i => `<option value="${i}">${escapeHtml(label(i))}</option>`).join('');
+      const selA = document.getElementById('setup-pair-a');
+      const selB = document.getElementById('setup-pair-b');
+      selA.innerHTML = '<option value="">選擇球友</option>' + opts;
+      selB.innerHTML = '<option value="">選擇搭檔</option>' + opts;
+
+      const list = document.getElementById('setup-pairs-list');
+      list.innerHTML = setupPairs.length
+        ? setupPairs.map((pr, k) => `
+            <span class="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-lg bg-white border border-violet-300 text-xs font-bold text-violet-800">
+              🔗 ${escapeHtml(label(pr[0]))} ＋ ${escapeHtml(label(pr[1]))}
+              <button type="button" onclick="removeSetupPair(${k})" class="w-5 h-5 rounded bg-violet-100 hover:bg-rose-500 hover:text-white text-violet-700 text-[11px] font-black" aria-label="解除搭檔">✕</button>
+            </span>`).join('')
+        : '<span class="text-[11px] text-violet-500">尚未設定，所有人都會拆對輪轉。</span>';
+    }
+
+    function addSetupPair() {
+      const a = parseInt(document.getElementById('setup-pair-a').value, 10);
+      const b = parseInt(document.getElementById('setup-pair-b').value, 10);
+      if (isNaN(a) || isNaN(b)) {
+        showToast('請選擇要綁定的兩位球友！', 'warning');
+        return;
+      }
+      if (a === b) {
+        showToast('請選擇兩位不同的球友！', 'warning');
+        return;
+      }
+      const freeCount = setupDraftNames.length - (setupPairs.length + 1) * 2;
+      if (freeCount < 2) {
+        showToast('至少要保留 2 位不綁搭檔的球友，拆對輪轉才轉得動；全部都要固定搭檔請改選「全部固定搭檔」。', 'warning');
+        return;
+      }
+      setupPairs.push([Math.min(a, b), Math.max(a, b)]);
+      renderSetupInputs();
+    }
+
+    function removeSetupPair(k) {
+      setupPairs.splice(k, 1);
+      renderSetupInputs();
+    }
+
+    function selectRotationMode(mode) {
+      appState.rotationMode = mode;
+      if (mode === 'TEAMS' && setupDraftNames.length % 2 === 1) {
+        setPlayerCount(setupDraftNames.length + (setupDraftNames.length < 20 ? 1 : -1));
+        showToast('全部固定搭檔需為偶數人數，已自動調整人數。', 'info');
+        return;
+      }
+      renderSetupInputs();
     }
 
     function updateDraftName(idx, val) {
       setupDraftNames[idx] = val;
+      renderSetupPairs(); // 讓搭檔選單顯示最新姓名
     }
 
     function changePlayerCount(delta) {
-      const next = Math.min(20, Math.max(6, setupDraftNames.length + delta));
+      const step = appState.rotationMode === 'TEAMS' ? 2 * Math.sign(delta) : delta;
+      const next = Math.min(20, Math.max(6, setupDraftNames.length + step));
       setPlayerCount(next);
     }
 
     function setPlayerCount(val) {
-      const num = Math.min(20, Math.max(6, parseInt(val, 10) || 10));
+      let num = Math.min(20, Math.max(6, parseInt(val, 10) || 10));
+      if (appState.rotationMode === 'TEAMS' && num % 2 === 1) num = num < 20 ? num + 1 : num - 1;
       while (setupDraftNames.length < num) {
         const nextIdx = setupDraftNames.length;
         setupDraftNames.push(PRESET_CHINESE_NAMES[nextIdx] || `球友 ${String.fromCharCode(65 + nextIdx)}`);
@@ -841,6 +994,7 @@
       if (setupDraftNames.length > num) {
         setupDraftNames = setupDraftNames.slice(0, num);
       }
+      setupPairs = setupPairs.filter(pr => pr[0] < num && pr[1] < num);
       renderSetupInputs();
     }
 
@@ -880,6 +1034,12 @@
         return;
       }
       setupDraftNames = lines;
+      setupPairs = [];
+      if (appState.rotationMode === 'TEAMS' && lines.length % 2 === 1) {
+        showToast('全部固定搭檔需為偶數人數，已在最後補上一位球友，請修改姓名。', 'warning');
+        setupDraftNames.push(lines.length < 20 ? `球友${lines.length + 1}` : '');
+        if (setupDraftNames.length > 20) setupDraftNames = setupDraftNames.slice(0, 20);
+      }
       renderSetupInputs();
       toggleBulkPaste();
       showToast(`已自動解析並匯入 ${lines.length} 位球友名單！`, 'success');
@@ -894,19 +1054,48 @@
         active: true
       }));
 
-      const courtA = [players[0].id, players[1].id];
-      const courtB = [players[2].id, players[3].id];
+      const rotationMode = appState.rotationMode === 'TEAMS' ? 'TEAMS' : 'SPLIT';
+      let courtA = [];
+      let courtB = [];
+      let leftQueue = [];
+      let rightQueue = [];
+      let teamQueue = [];
+      let pairs = [];
 
-      const leftQueue = [];
-      const rightQueue = [];
-      for (let i = 4; i < players.length; i++) {
-        if ((i - 4) % 2 === 0) leftQueue.push(players[i].id);
-        else rightQueue.push(players[i].id);
+      if (rotationMode === 'TEAMS') {
+        if (players.length % 2 === 1) {
+          showToast('全部固定搭檔需為偶數人數！', 'error');
+          return;
+        }
+        for (let i = 0; i < players.length; i += 2) {
+          pairs.push({ id: newPairId() + '_' + i, members: [players[i].id, players[i + 1].id] });
+        }
+        courtA = [...pairs[0].members];
+        courtB = [...pairs[1].members];
+        teamQueue = pairs.slice(2).map(pr => pr.id);
+      } else {
+        pairs = setupPairs
+          .filter(pr => pr[0] < players.length && pr[1] < players.length)
+          .map((pr, k) => ({ id: newPairId() + '_' + k, members: [players[pr[0]].id, players[pr[1]].id] }));
+        const partnerFn = pid => {
+          const pr = pairs.find(x => x.members.includes(pid));
+          return pr ? (pr.members[0] === pid ? pr.members[1] : pr.members[0]) : null;
+        };
+        const layout = buildInitialSplitLayout(players.map(p => p.id), partnerFn);
+        courtA = layout.courtA;
+        courtB = layout.courtB;
+        leftQueue = layout.left;
+        rightQueue = layout.right;
       }
 
       appState = {
         view: 'DASHBOARD',
         targetScore: appState.targetScore || 11,
+        rotationMode,
+        pairs,
+        teamQueue,
+        waitSeq: {},
+        seqCounter: 0,
         matchNumber: 1,
         splitToggle: false,
         animSpeed: appState.animSpeed || 'normal',
@@ -920,6 +1109,14 @@
         undoStack: [],
         sortBy: 'wins'
       };
+
+      // 開賽時的排隊先後：左右兩排交錯
+      const initOrder = [];
+      for (let i = 0; i < Math.max(leftQueue.length, rightQueue.length); i++) {
+        if (i < leftQueue.length) initOrder.push(leftQueue[i]);
+        if (i < rightQueue.length) initOrder.push(rightQueue[i]);
+      }
+      markQueued(initOrder);
 
       saveState();
       enterDashboardView();
@@ -978,9 +1175,14 @@
       document.getElementById('btn-step1-split').disabled = isWaitingEnter;
       document.getElementById('btn-step2-enter').disabled = !isWaitingEnter;
 
+      const teams = isTeamsMode();
+      document.querySelector('#btn-step1-split span').textContent = teams ? '1️⃣ 兩隊下場（排到隊尾）' : '1️⃣ 拆對下場（飛向隊尾）';
+      document.querySelector('#btn-step2-enter span').textContent = teams ? '2️⃣ 下兩隊進場' : '2️⃣ 排頭進場（組隊開打）';
+      document.querySelector('#btn-finish-match span').textContent = teams ? '✅ 結束本場並換下兩隊上場' : '✅ 結束本場並執行雙排交錯輪轉';
+
       const stagePill = document.getElementById('stage-status-pill');
       if (isWaitingEnter) {
-        stagePill.textContent = '步驟 1 完成：請點「2️⃣ 排頭進場」';
+        stagePill.textContent = teams ? '步驟 1 完成：請點「2️⃣ 下兩隊進場」' : '步驟 1 完成：請點「2️⃣ 排頭進場」';
         stagePill.className = 'px-2.5 py-1 rounded-xl bg-amber-100 text-amber-800 text-xs font-black border border-amber-300';
       } else {
         stagePill.textContent = '比賽進行中';
@@ -1013,24 +1215,73 @@
         teamBContainer.innerHTML = appState.courtB.map(pid => createCourtPlayerCard(getPlayerById(pid), statsMap[pid], 'B')).join('');
       }
 
-      // 渲染左排隊區
-      const leftQEl = document.getElementById('left-queue-list');
-      leftQEl.innerHTML = appState.leftQueue.map((pid, idx) => createQueuePlayerCard(getPlayerById(pid), statsMap[pid], idx, 'left')).join('');
+      const teams = isTeamsMode();
+      const next = previewNextMatch();
+      const nextUpIds = [...(next.a || []), ...(next.b || [])];
+      document.getElementById('split-queue-grid').classList.toggle('hidden', teams);
+      document.getElementById('team-queue-list').classList.toggle('hidden', !teams);
 
-      // 渲染右排隊區
-      const rightQEl = document.getElementById('right-queue-list');
-      rightQEl.innerHTML = appState.rightQueue.map((pid, idx) => createQueuePlayerCard(getPlayerById(pid), statsMap[pid], idx, 'right')).join('');
+      if (teams) {
+        document.getElementById('queue-title').textContent = '🔄 場邊隊伍排隊區';
+        document.getElementById('queue-desc').textContent = '全部固定搭檔：每場結束後勝隊、敗隊依序排到隊尾；下一場由排在最前面的 2 隊上場';
+        const teamQEl = document.getElementById('team-queue-list');
+        teamQEl.innerHTML = appState.teamQueue.length
+          ? appState.teamQueue.map((tid, idx) => createTeamQueueCard(getPair(tid), statsMap, idx)).join('')
+          : '<div class="border-2 border-dashed border-slate-200 rounded-xl py-6 text-center text-slate-400 text-xs font-bold">目前沒有隊伍在排隊</div>';
+        const waitingPlayers = appState.teamQueue.length * 2;
+        document.getElementById('queue-total-badge').textContent = `場下 ${appState.teamQueue.length} 隊・${waitingPlayers} 人`;
+      } else {
+        document.getElementById('queue-title').textContent = '🔄 場邊雙排交錯排隊區';
+        document.getElementById('queue-desc').textContent = (appState.pairs || []).length
+          ? '每場結束後拆對排入左右隊尾；🔗 固定搭檔整組排在一起、同隊上場'
+          : '每場結束後：勝隊拆入左右隊尾、敗隊拆入左右隊尾；下場由左右排頭前 2 人組隊進場';
 
-      // 場下人數與下場預告
-      const totalWaiting = appState.leftQueue.length + appState.rightQueue.length;
-      document.getElementById('queue-total-badge').textContent = `場下 ${totalWaiting} 人`;
+        // 渲染左排隊區
+        const leftQEl = document.getElementById('left-queue-list');
+        leftQEl.innerHTML = appState.leftQueue.map((pid, idx) => createQueuePlayerCard(getPlayerById(pid), statsMap[pid], idx, 'left', nextUpIds)).join('');
 
-      const nextA1 = appState.leftQueue[0] ? getPlayerById(appState.leftQueue[0]).name : '?';
-      const nextA2 = appState.leftQueue[1] ? getPlayerById(appState.leftQueue[1]).name : '?';
-      const nextB1 = appState.rightQueue[0] ? getPlayerById(appState.rightQueue[0]).name : '?';
-      const nextB2 = appState.rightQueue[1] ? getPlayerById(appState.rightQueue[1]).name : '?';
+        // 渲染右排隊區
+        const rightQEl = document.getElementById('right-queue-list');
+        rightQEl.innerHTML = appState.rightQueue.map((pid, idx) => createQueuePlayerCard(getPlayerById(pid), statsMap[pid], idx, 'right', nextUpIds)).join('');
+
+        const totalWaiting = appState.leftQueue.length + appState.rightQueue.length;
+        document.getElementById('queue-total-badge').textContent = `場下 ${totalWaiting} 人`;
+      }
+
+      // 下場組隊預告
+      const names = ids => (ids && ids.length === 2) ? ids.map(id => escapeHtml(getPlayerById(id).name)).join('+') : '?';
       document.getElementById('next-up-preview').innerHTML = `
-        下場組隊預告：<span class="text-sky-700 font-black">${escapeHtml(nextA1)}+${escapeHtml(nextA2)}</span> vs <span class="text-orange-700 font-black">${escapeHtml(nextB1)}+${escapeHtml(nextB2)}</span>
+        下場組隊預告：<span class="text-sky-700 font-black">${names(next.a)}</span> vs <span class="text-orange-700 font-black">${names(next.b)}</span>
+      `;
+    }
+
+    function pairBadge(pid) {
+      const pt = partnerOf(pid);
+      if (!pt || isTeamsMode()) return '';
+      const p = getPlayerById(pt);
+      return `<span class="text-[9px] font-black px-1 py-0.5 rounded bg-violet-100 text-violet-700 border border-violet-200 shrink-0" title="固定搭檔：${escapeHtml(p ? p.name : '')}">🔗${escapeHtml(p ? p.name.slice(0, 3) : '')}</span>`;
+    }
+
+    function createTeamQueueCard(pair, statsMap, index) {
+      if (!pair) return '';
+      const isNextUp = index < 2;
+      const badgeText = isNextUp ? `第 ${index + 1} 順位・即將上場` : `排隊順位 #${index + 1}`;
+      const cardStyle = isNextUp ? 'bg-white border-emerald-400 shadow-sm next-up-pulse' : 'bg-white/80 border-slate-200';
+      const members = pair.members.map(pid => getPlayerById(pid)).filter(Boolean);
+      return `
+        <div class="border ${cardStyle} rounded-xl p-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0 flex-wrap">
+            ${members.map(p => `
+              <button type="button" data-pid="${p.id}" onclick="openPlayerModal('${p.id}')" class="player-card-node flex items-center gap-1.5 min-w-0 rounded-lg hover:bg-slate-50 pr-1">
+                <span class="w-7 h-7 rounded-full flex items-center justify-center font-black text-xs text-white shrink-0" style="background-color:${p.color}">${escapeHtml(p.name.slice(0, 2))}</span>
+                <span class="font-bold text-xs text-slate-800 truncate">${escapeHtml(p.name)}</span>
+              </button>`).join('<span class="text-slate-300 font-black">＋</span>')}
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-[10px] ${isNextUp ? 'text-emerald-600 font-black' : 'text-slate-400 font-bold'}">${badgeText}</div>
+            <div class="text-[10px] text-slate-500 font-bold">${statsMap[pair.members[0]] ? statsMap[pair.members[0]].games : 0} 場</div>
+          </div>
+        </div>
       `;
     }
 
@@ -1044,7 +1295,7 @@
               ${escapeHtml(player.name.slice(0, 2))}
             </div>
             <div class="truncate">
-              <div class="font-black text-xs sm:text-sm text-slate-900 truncate">${escapeHtml(player.name)}</div>
+              <div class="font-black text-xs sm:text-sm text-slate-900 truncate flex items-center gap-1">${escapeHtml(player.name)} ${pairBadge(player.id)}</div>
               <div class="text-[10px] text-slate-500 font-bold">${st.wins}勝 ${st.losses}敗</div>
             </div>
           </div>
@@ -1055,9 +1306,10 @@
       `;
     }
 
-    function createQueuePlayerCard(player, st, index, side) {
-      const isNextUp = index < 2;
-      const badgeText = isNextUp ? `第 ${index + 1} 順位・即將上場` : `排隊順位 #${index + 1}`;
+    function createQueuePlayerCard(player, st, index, side, nextUpIds) {
+      // 有固定搭檔時，下一場的人不一定是排在前 2 位：依下一場預告標示
+      const isNextUp = nextUpIds ? nextUpIds.includes(player.id) : index < 2;
+      const badgeText = isNextUp ? (index < 2 ? `第 ${index + 1} 順位・即將上場` : '下一場上場') : `排隊順位 #${index + 1}`;
       const cardStyle = isNextUp
         ? 'bg-white border-emerald-400 shadow-sm next-up-pulse'
         : 'bg-white/80 border-slate-200';
@@ -1070,13 +1322,309 @@
               ${escapeHtml(player.name.slice(0, 2))}
             </div>
             <div class="truncate">
-              <div class="font-bold text-xs text-slate-800 truncate">${escapeHtml(player.name)}</div>
+              <div class="font-bold text-xs text-slate-800 truncate flex items-center gap-1">${escapeHtml(player.name)} ${pairBadge(player.id)}</div>
               <div class="text-[10px] ${isNextUp ? 'text-emerald-600 font-black' : 'text-slate-400'}">${badgeText}</div>
             </div>
           </div>
           <span class="text-[10px] font-bold text-slate-500 shrink-0">${st.games}場</span>
         </div>
       `;
+    }
+
+    // ==================== 固定搭檔與輪轉引擎 ====================
+    // rotationMode:
+    //   'SPLIT' 拆對輪轉：原本的雙排交錯拆對；appState.pairs 可放「部分固定搭檔」
+    //   'TEAMS' 全部固定搭檔：每人都屬於一隊，以隊為單位在 teamQueue 輪流上場
+    // pairs: [{ id, members: [pidA, pidB] }]
+
+    function isTeamsMode() {
+      return appState.rotationMode === 'TEAMS';
+    }
+
+    function getPair(pairId) {
+      return (appState.pairs || []).find(pr => pr.id === pairId) || null;
+    }
+
+    function partnerOf(pid) {
+      const pr = (appState.pairs || []).find(p => p.members.includes(pid));
+      if (!pr) return null;
+      return pr.members[0] === pid ? pr.members[1] : pr.members[0];
+    }
+
+    function pairIdOfTeam(members) {
+      const pr = (appState.pairs || []).find(p => p.members.includes(members[0]) && p.members.includes(members[1]));
+      return pr ? pr.id : null;
+    }
+
+    function newPairId() {
+      return `t_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    // 記錄每個人開始排隊的先後（數字越小等越久），供固定搭檔模式挑人
+    function markQueued(ids) {
+      if (!appState.waitSeq) appState.waitSeq = {};
+      ids.forEach(id => {
+        appState.seqCounter = (appState.seqCounter || 0) + 1;
+        appState.waitSeq[id] = appState.seqCounter;
+      });
+    }
+
+    // 上一場的搭檔（避免拆對後立刻又和同一人搭檔）
+    function lastPartnerOf(pid) {
+      const m = appState.matches[0];
+      if (!m) return null;
+      if (m.teamA.includes(pid)) return m.teamA[0] === pid ? m.teamA[1] : m.teamA[0];
+      if (m.teamB.includes(pid)) return m.teamB[0] === pid ? m.teamB[1] : m.teamB[0];
+      return null;
+    }
+
+    // 從一排隊伍挑出下一組 2 人（純函式，不修改傳入陣列）
+    //   1. 排頭有固定搭檔且搭檔也在這排 → 兩人一起
+    //   2. 排頭是單人 → 配下一位單人（優先避開上一場的搭檔）；固定搭檔留在原位等下一場
+    //   3. 這排已沒有其他單人 → 改由排在最前面的固定搭檔上場，排頭單人留著
+    function pickTeamFromQueue(queue, partnerFn, lastPartnerFn) {
+      if (queue.length < 2) return null;
+      const inQueue = new Set(queue);
+      const boundHere = id => { const pt = partnerFn(id); return pt && inQueue.has(pt); };
+      const h = queue[0];
+      let team = null;
+
+      if (boundHere(h)) {
+        team = [h, partnerFn(h)];
+      } else {
+        const singles = queue.slice(1).filter(id => !boundHere(id));
+        const last = lastPartnerFn ? lastPartnerFn(h) : null;
+        const mate = singles.find(id => id !== last) || singles[0];
+        if (mate) {
+          team = [h, mate];
+        } else {
+          const firstPaired = queue.find(id => boundHere(id));
+          if (firstPaired) team = [firstPaired, partnerFn(firstPaired)];
+        }
+      }
+      if (!team) return null;
+      return { team, rest: queue.filter(id => !team.includes(id)) };
+    }
+
+    // 固定搭檔若被分在兩排（例如中途綁定或撤銷後），把後面那位移到前面那位的正後方
+    function normalizeSplitPairs() {
+      (appState.pairs || []).forEach(pr => {
+        const [a, b] = pr.members;
+        const locate = id => {
+          let i = appState.leftQueue.indexOf(id);
+          if (i >= 0) return { q: 'leftQueue', i };
+          i = appState.rightQueue.indexOf(id);
+          if (i >= 0) return { q: 'rightQueue', i };
+          return null;
+        };
+        const la = locate(a), lb = locate(b);
+        if (!la || !lb) return; // 有人在場上或已離場：等兩人都在場下時再處理
+        if (la.q === lb.q && Math.abs(la.i - lb.i) === 1) return; // 已經相鄰
+        // 以較靠近排頭的那位為準
+        const anchorFirst = la.i <= lb.i;
+        const anchor = anchorFirst ? a : b;
+        const mover = anchorFirst ? b : a;
+        const anchorLoc = anchorFirst ? la : lb;
+        appState.leftQueue = appState.leftQueue.filter(id => id !== mover);
+        appState.rightQueue = appState.rightQueue.filter(id => id !== mover);
+        const q = appState[anchorLoc.q];
+        q.splice(q.indexOf(anchor) + 1, 0, mover);
+      });
+    }
+
+    // 場上 4 人下場排隊
+    function sendCourtToQueues(winners, losers) {
+      if (isTeamsMode()) {
+        const w = pairIdOfTeam(winners);
+        const l = pairIdOfTeam(losers);
+        if (w) appState.teamQueue.push(w);
+        if (l) appState.teamQueue.push(l);
+        return;
+      }
+
+      const q1 = !appState.splitToggle ? appState.leftQueue : appState.rightQueue;
+      const q2 = !appState.splitToggle ? appState.rightQueue : appState.leftQueue;
+      const wFixed = !!pairIdOfTeam(winners);
+      const lFixed = !!pairIdOfTeam(losers);
+
+      markQueued([...winners, ...losers]);
+      if (!wFixed && !lFixed) {
+        // 原本的雙排交錯拆對
+        q1.push(winners[0], losers[0]);
+        q2.push(winners[1], losers[1]);
+      } else if (wFixed && lFixed) {
+        q1.push(...winners);
+        q2.push(...losers);
+      } else {
+        // 固定搭檔整組進一排，另一隊兩人進另一排（進場時會避開上一場搭檔）
+        const fixed = wFixed ? winners : losers;
+        const loose = wFixed ? losers : winners;
+        q1.push(...fixed);
+        q2.push(...loose);
+      }
+      appState.splitToggle = !appState.splitToggle;
+    }
+
+    // 排頭進場：設定 courtA / courtB
+    function enterNextMatch() {
+      if (isTeamsMode()) {
+        const a = getPair(appState.teamQueue.shift());
+        const b = getPair(appState.teamQueue.shift());
+        appState.courtA = a ? [...a.members] : [];
+        appState.courtB = b ? [...b.members] : [];
+        return;
+      }
+
+      if (!(appState.pairs || []).length) {
+        // 沒有固定搭檔：原本的雙排交錯規則（左排前 2 人 vs 右排前 2 人）
+        const takeTwo = (primary, secondary) => {
+          const team = [];
+          while (team.length < 2 && primary.length) team.push(primary.shift());
+          while (team.length < 2 && secondary.length) team.push(secondary.shift());
+          return team;
+        };
+        appState.courtA = takeTwo(appState.leftQueue, appState.rightQueue);
+        appState.courtB = takeTwo(appState.rightQueue, appState.leftQueue);
+        return;
+      }
+
+      enterNextMatchWithPairs();
+    }
+
+    // 有固定搭檔時：依等待順序挑出 4 人（等最久的優先），固定搭檔必須整組上場
+    function enterNextMatchWithPairs() {
+      normalizeSplitPairs();
+      const L = appState.leftQueue;
+      const R = appState.rightQueue;
+
+      // 等待順序：依開始排隊的先後（waitSeq）；沒有紀錄時以左右兩排交錯的位置為準
+      const interleaved = [];
+      for (let i = 0; i < Math.max(L.length, R.length); i++) {
+        if (i < L.length) interleaved.push(L[i]);
+        if (i < R.length) interleaved.push(R[i]);
+      }
+      const seqOf = id => (appState.waitSeq && appState.waitSeq[id]) || 0;
+      const order = interleaved
+        .map((id, i) => ({ id, i }))
+        .sort((x, y) => seqOf(x.id) - seqOf(y.id) || x.i - y.i)
+        .map(x => x.id);
+      const waiting = new Set(order);
+      const boundPartner = id => { const pt = partnerOf(id); return pt && waiting.has(pt) ? pt : null; };
+
+      // 轉成單位：固定搭檔（2 人）或單人，依最早出現的位置排序
+      const units = [];
+      const seen = new Set();
+      order.forEach(id => {
+        if (seen.has(id)) return;
+        const pt = boundPartner(id);
+        if (pt) { units.push([id, pt]); seen.add(id); seen.add(pt); }
+        else { units.push([id]); seen.add(id); }
+      });
+
+      // 依序挑到 4 人；剩 1 個名額時跳過固定搭檔、改找下一位單人（搭檔留在最前面，下一場優先）
+      let picked = [];
+      for (const u of units) {
+        const count = picked.flat().length;
+        if (count + u.length <= 4) picked.push(u);
+        if (picked.flat().length === 4) break;
+      }
+      if (picked.flat().length < 4) {
+        // 只剩固定搭檔可補：拿掉最後加入的單人，改由下一組固定搭檔上場
+        const lastSingleIdx = picked.map(u => u.length).lastIndexOf(1);
+        const nextPair = units.find(u => u.length === 2 && !picked.includes(u));
+        if (lastSingleIdx >= 0 && nextPair) {
+          picked.splice(lastSingleIdx, 1);
+          picked.push(nextPair);
+        }
+      }
+
+      // 分隊：固定搭檔自成一隊；4 位單人時，避開上一場的搭檔，並盡量左右排各一人
+      const pairsPicked = picked.filter(u => u.length === 2);
+      const singles = picked.filter(u => u.length === 1).flat();
+      let teamA, teamB;
+      if (pairsPicked.length === 2) {
+        [teamA, teamB] = pairsPicked;
+      } else if (pairsPicked.length === 1) {
+        teamA = pairsPicked[0];
+        teamB = singles;
+      } else {
+        const [a, b, c, d] = singles;
+        const options = [[[a, b], [c, d]], [[a, c], [b, d]], [[a, d], [b, c]]];
+        const side = id => (L.includes(id) ? 'L' : 'R');
+        const score = ([t1, t2]) => {
+          let x = 0;
+          [t1, t2].forEach(([p, q]) => {
+            if (lastPartnerOf(p) === q) x += 10;   // 剛搭檔過
+            if (side(p) === side(q)) x += 1;       // 同一排
+          });
+          return x;
+        };
+        [teamA, teamB] = options.reduce((best, o) => (score(o) < score(best) ? o : best), options[0]);
+      }
+
+      const chosen = new Set([...(teamA || []), ...(teamB || [])]);
+      appState.leftQueue = L.filter(id => !chosen.has(id));
+      appState.rightQueue = R.filter(id => !chosen.has(id));
+      appState.courtA = teamA ? [...teamA] : [];
+      appState.courtB = teamB ? [...teamB] : [];
+    }
+
+    // 預覽下一場（不改動狀態）
+    function previewNextMatch() {
+      const snapshot = JSON.stringify({
+        courtA: appState.courtA, courtB: appState.courtB,
+        leftQueue: appState.leftQueue, rightQueue: appState.rightQueue,
+        teamQueue: appState.teamQueue, splitToggle: appState.splitToggle
+      });
+      const saved = JSON.parse(snapshot);
+      let result;
+      try {
+        // 依目前排隊推算（本場進行中時不含場上 4 人）
+        enterNextMatch();
+        result = { a: appState.courtA, b: appState.courtB };
+      } finally {
+        Object.assign(appState, saved);
+      }
+      return result;
+    }
+
+    // 開賽配置：依名單順序（固定搭檔視為一個單位）安排場上 4 人與左右排隊
+    function buildInitialSplitLayout(ids, partnerFn) {
+      const used = new Set();
+      const units = [];
+      ids.forEach(id => {
+        if (used.has(id)) return;
+        const pt = partnerFn(id);
+        if (pt && ids.includes(pt) && !used.has(pt)) {
+          units.push([id, pt]);
+          used.add(id); used.add(pt);
+        } else {
+          units.push([id]);
+          used.add(id);
+        }
+      });
+
+      const takeTeam = () => {
+        const flat = units.flat();
+        const r = pickTeamFromQueue(flat, partnerFn, null);
+        if (!r) return [];
+        // 從 units 移除被選中的人
+        for (let i = units.length - 1; i >= 0; i--) {
+          units[i] = units[i].filter(id => !r.team.includes(id));
+          if (units[i].length === 0) units.splice(i, 1);
+        }
+        return r.team;
+      };
+
+      const courtA = takeTeam();
+      const courtB = takeTeam();
+      const left = [];
+      const right = [];
+      units.forEach(u => {
+        if (left.length <= right.length) left.push(...u);
+        else right.push(...u);
+      });
+      return { courtA, courtB, left, right };
     }
 
     // ==================== 比分錄入與輪轉引擎 (一鍵 + 兩步驟教學) ====================
@@ -1113,6 +1661,9 @@
         courtB: appState.courtB,
         leftQueue: appState.leftQueue,
         rightQueue: appState.rightQueue,
+        teamQueue: appState.teamQueue,
+        waitSeq: appState.waitSeq,
+        seqCounter: appState.seqCounter,
         matches: appState.matches
       })));
 
@@ -1144,14 +1695,7 @@
       const firstRects = captureCardPositions();
       const { winners, losers } = result;
 
-      if (!appState.splitToggle) {
-        appState.leftQueue.push(winners[0], losers[0]);
-        appState.rightQueue.push(winners[1], losers[1]);
-      } else {
-        appState.leftQueue.push(winners[1], losers[1]);
-        appState.rightQueue.push(winners[0], losers[0]);
-      }
-      appState.splitToggle = !appState.splitToggle;
+      sendCourtToQueues(winners, losers);
 
       appState.courtA = [];
       appState.courtB = [];
@@ -1160,7 +1704,9 @@
       saveState();
       renderAllDashboard();
       playFlipAnimation(firstRects);
-      showToast('步驟 1 完成：原本搭檔已拆散並排入左右隊尾！請按「2️⃣ 排頭進場」', 'info');
+      showToast(isTeamsMode()
+        ? '步驟 1 完成：兩隊已排到隊尾！請按「2️⃣ 下兩隊進場」'
+        : '步驟 1 完成：已拆對排入左右隊尾（固定搭檔整組排在一起）！請按「2️⃣ 排頭進場」', 'info');
     }
 
     // 步驟 2：排頭進場（左排前 2 人進隊伍 A、右排前 2 人進隊伍 B）
@@ -1168,15 +1714,14 @@
       if (appState.stepStage !== 'WAITING_ENTER') return;
       const firstRects = captureCardPositions();
 
-      appState.courtA = [appState.leftQueue.shift(), appState.leftQueue.shift()];
-      appState.courtB = [appState.rightQueue.shift(), appState.rightQueue.shift()];
+      enterNextMatch();
       appState.matchNumber += 1;
       appState.stepStage = 'PLAYING';
 
       saveState();
       renderAllDashboard();
       playFlipAnimation(firstRects);
-      showToast(`步驟 2 完成：左右排頭已組隊進場，第 ${appState.matchNumber} 場開始！`, 'success');
+      showToast(`步驟 2 完成：${isTeamsMode() ? '下兩隊' : '左右排頭'}已進場，第 ${appState.matchNumber} 場開始！`, 'success');
     }
 
     // 一鍵結束本場並執行完整雙排交錯輪轉
@@ -1188,17 +1733,8 @@
       const firstRects = captureCardPositions();
       const { winners, losers } = result;
 
-      if (!appState.splitToggle) {
-        appState.leftQueue.push(winners[0], losers[0]);
-        appState.rightQueue.push(winners[1], losers[1]);
-      } else {
-        appState.leftQueue.push(winners[1], losers[1]);
-        appState.rightQueue.push(winners[0], losers[0]);
-      }
-      appState.splitToggle = !appState.splitToggle;
-
-      appState.courtA = [appState.leftQueue.shift(), appState.leftQueue.shift()];
-      appState.courtB = [appState.rightQueue.shift(), appState.rightQueue.shift()];
+      sendCourtToQueues(winners, losers);
+      enterNextMatch();
       appState.matchNumber += 1;
       appState.stepStage = 'PLAYING';
 
@@ -1207,7 +1743,7 @@
       playFlipAnimation(firstRects);
 
       const winNames = winners.map(id => getPlayerById(id).name).join(' & ');
-      showToast(`第 ${appState.matchNumber - 1} 場已記錄（${winNames} 勝），已完成雙排交錯輪轉！`, 'success');
+      showToast(`第 ${appState.matchNumber - 1} 場已記錄（${winNames} 勝），${isTeamsMode() ? '下兩隊已上場' : '已完成雙排交錯輪轉'}！`, 'success');
     }
 
     function captureCardPositions() {
@@ -1258,6 +1794,8 @@
       appState.courtB = prev.courtB;
       appState.leftQueue = prev.leftQueue;
       appState.rightQueue = prev.rightQueue;
+      appState.teamQueue = (prev.teamQueue || []).filter(id => getPair(id));
+      if (prev.waitSeq) { appState.waitSeq = prev.waitSeq; appState.seqCounter = prev.seqCounter; }
       appState.matches = prev.matches;
 
       saveState();
@@ -1566,6 +2104,13 @@
 
     // ==================== 中途增減球友彈窗 ====================
     function openRosterModal() {
+      const teams = isTeamsMode();
+      document.getElementById('new-player-name-2').classList.toggle('hidden', !teams);
+      document.getElementById('new-player-name').placeholder = teams ? '隊員 1 姓名...' : '輸入新球友姓名...';
+      document.getElementById('roster-add-label').textContent = teams
+        ? '臨時加入新隊伍（2 人一隊，排到隊伍排隊的最後面）'
+        : '臨時加入新球友（自動排入人數較少的排隊尾端）';
+      document.getElementById('roster-pair-section').classList.toggle('hidden', teams);
       renderMidGamePlayerList();
       document.getElementById('modal-roster-manage').classList.remove('hidden');
     }
@@ -1574,27 +2119,58 @@
       document.getElementById('modal-roster-manage').classList.add('hidden');
     }
 
-    function addMidGamePlayer() {
-      const input = document.getElementById('new-player-name');
-      const name = input.value.trim();
-      if (!name) {
-        showToast('請輸入新球友姓名！', 'warning');
-        return;
-      }
-      const activeCount = appState.players.filter(p => p.active).length;
-      if (activeCount >= 20) {
-        showToast('現役參賽人數已達上限 20 人！', 'error');
-        return;
-      }
-
+    function createMidGamePlayer(name) {
       const newPlayer = {
-        id: `p_${appState.players.length + 1}_${Date.now()}`,
+        id: `p_${appState.players.length + 1}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
         name,
         color: AVATAR_COLORS[appState.players.length % AVATAR_COLORS.length],
         active: true
       };
       appState.players.push(newPlayer);
+      return newPlayer;
+    }
 
+    function addMidGamePlayer() {
+      const input = document.getElementById('new-player-name');
+      const input2 = document.getElementById('new-player-name-2');
+      const name = input.value.trim();
+      const activeCount = appState.players.filter(p => p.active).length;
+
+      if (isTeamsMode()) {
+        const name2 = input2.value.trim();
+        if (!name || !name2) {
+          showToast('請輸入新隊伍的 2 位隊員姓名！', 'warning');
+          return;
+        }
+        if (activeCount + 2 > 20) {
+          showToast('現役參賽人數已達上限 20 人！', 'error');
+          return;
+        }
+        const p1 = createMidGamePlayer(name);
+        const p2 = createMidGamePlayer(name2);
+        const pair = { id: newPairId(), members: [p1.id, p2.id] };
+        appState.pairs.push(pair);
+        appState.teamQueue.push(pair.id);
+        input.value = '';
+        input2.value = '';
+        saveState();
+        renderAllDashboard();
+        renderMidGamePlayerList();
+        showToast(`已將「${name}＋${name2}」加入隊伍排隊！`, 'success');
+        return;
+      }
+
+      if (!name) {
+        showToast('請輸入新球友姓名！', 'warning');
+        return;
+      }
+      if (activeCount >= 20) {
+        showToast('現役參賽人數已達上限 20 人！', 'error');
+        return;
+      }
+
+      const newPlayer = createMidGamePlayer(name);
+      markQueued([newPlayer.id]);
       if (appState.leftQueue.length <= appState.rightQueue.length) {
         appState.leftQueue.push(newPlayer.id);
       } else {
@@ -1621,6 +2197,8 @@
 
       appState.leftQueue = appState.leftQueue.filter(id => id !== pid);
       appState.rightQueue = appState.rightQueue.filter(id => id !== pid);
+      // 離開的人若有固定搭檔，自動解除，搭檔改為一般拆對輪轉
+      appState.pairs = (appState.pairs || []).filter(pr => !pr.members.includes(pid));
       const target = getPlayerById(pid);
       target.active = false;
 
@@ -1630,8 +2208,96 @@
       showToast(`「${target.name}」已退出排隊（歷史戰績仍完整保留）`, 'info');
     }
 
+    function removeMidGameTeam(pairId) {
+      const pair = getPair(pairId);
+      if (!pair) return;
+      if (appState.pairs.length <= 3) {
+        showToast('至少需保留 3 隊才能輪流上場！', 'error');
+        return;
+      }
+      if (!appState.teamQueue.includes(pairId)) {
+        showToast('這一隊目前正在場上比賽，請等本場結束後再移除！', 'warning');
+        return;
+      }
+      appState.teamQueue = appState.teamQueue.filter(id => id !== pairId);
+      appState.pairs = appState.pairs.filter(pr => pr.id !== pairId);
+      const names = pair.members.map(pid => {
+        const p = getPlayerById(pid);
+        if (p) p.active = false;
+        return p ? p.name : '';
+      }).join('＋');
+
+      saveState();
+      renderAllDashboard();
+      renderMidGamePlayerList();
+      showToast(`「${names}」已退出排隊（歷史戰績仍完整保留）`, 'info');
+    }
+
+    function addMidGamePair() {
+      const a = document.getElementById('roster-pair-a').value;
+      const b = document.getElementById('roster-pair-b').value;
+      if (!a || !b) {
+        showToast('請選擇要綁定的兩位場下球友！', 'warning');
+        return;
+      }
+      if (a === b) {
+        showToast('請選擇兩位不同的球友！', 'warning');
+        return;
+      }
+      const activeIds = appState.players.filter(p => p.active).map(p => p.id);
+      const freeCount = activeIds.filter(id => !partnerOf(id)).length - 2;
+      if (freeCount < 2) {
+        showToast('至少要保留 2 位不綁搭檔的球友，拆對輪轉才轉得動！', 'warning');
+        return;
+      }
+      appState.pairs.push({ id: newPairId(), members: [a, b] });
+      normalizeSplitPairs();
+      saveState();
+      renderAllDashboard();
+      renderMidGamePlayerList();
+      showToast(`已綁定固定搭檔：${getPlayerById(a).name}＋${getPlayerById(b).name}（兩人已排在一起）`, 'success');
+    }
+
+    function removeMidGamePair(pairId) {
+      const pair = getPair(pairId);
+      appState.pairs = appState.pairs.filter(pr => pr.id !== pairId);
+      saveState();
+      renderAllDashboard();
+      renderMidGamePlayerList();
+      if (pair) showToast(`已解除固定搭檔：${pair.members.map(id => getPlayerById(id).name).join('＋')}`, 'info');
+    }
+
     function renderMidGamePlayerList() {
       const container = document.getElementById('midgame-player-list');
+      const avatar = p => `<span class="w-6 h-6 rounded-full flex items-center justify-center text-white font-black text-[10px] shrink-0" style="background-color:${p.color}">${escapeHtml(p.name.slice(0, 2))}</span>`;
+
+      if (isTeamsMode()) {
+        const onCourtIds = [pairIdOfTeam(appState.courtA), pairIdOfTeam(appState.courtB)].filter(Boolean);
+        const order = [...onCourtIds, ...appState.teamQueue];
+        container.innerHTML = order.map(tid => {
+          const pair = getPair(tid);
+          if (!pair) return '';
+          const onCourt = onCourtIds.includes(tid);
+          const members = pair.members.map(id => getPlayerById(id)).filter(Boolean);
+          const label = onCourt
+            ? '<span class="text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">場上比賽中</span>'
+            : `<span class="text-[10px] px-2 py-0.5 rounded bg-violet-100 text-violet-700 font-bold">排隊 #${appState.teamQueue.indexOf(tid) + 1}</span>`;
+          return `
+            <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                ${members.map(p => `${avatar(p)}<span class="font-bold text-slate-800">${escapeHtml(p.name)}</span>`).join('<span class="text-slate-300 font-black">＋</span>')}
+                ${label}
+              </div>
+              ${onCourt
+                ? '<span class="text-[10px] text-slate-400 shrink-0">賽中不可離場</span>'
+                : `<button onclick="removeMidGameTeam('${tid}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 font-bold text-[11px] transition shrink-0">整隊離開</button>`
+              }
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
       const activePlayers = appState.players.filter(p => p.active);
       container.innerHTML = activePlayers.map(p => {
         const onCourt = appState.courtA.includes(p.id) || appState.courtB.includes(p.id);
@@ -1643,9 +2309,10 @@
 
         return `
           <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
-            <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-full flex items-center justify-center text-white font-black text-[10px]" style="background-color:${p.color}">${escapeHtml(p.name.slice(0, 2))}</span>
+            <div class="flex items-center gap-2 flex-wrap">
+              ${avatar(p)}
               <span class="font-bold text-slate-800">${escapeHtml(p.name)}</span>
+              ${pairBadge(p.id)}
               ${locationLabel}
             </div>
             ${onCourt
@@ -1655,6 +2322,20 @@
           </div>
         `;
       }).join('');
+
+      // 固定搭檔選單：只列出場下、尚未綁定的球友
+      const waiting = activePlayers.filter(p => !partnerOf(p.id) && (appState.leftQueue.includes(p.id) || appState.rightQueue.includes(p.id)));
+      const opts = waiting.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+      document.getElementById('roster-pair-a').innerHTML = '<option value="">選擇球友</option>' + opts;
+      document.getElementById('roster-pair-b').innerHTML = '<option value="">選擇搭檔</option>' + opts;
+      const pairs = appState.pairs || [];
+      document.getElementById('roster-pairs-list').innerHTML = pairs.length
+        ? pairs.map(pr => `
+            <span class="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-lg bg-white border border-violet-300 text-xs font-bold text-violet-800">
+              🔗 ${pr.members.map(id => escapeHtml((getPlayerById(id) || {}).name || '')).join(' ＋ ')}
+              <button type="button" onclick="removeMidGamePair('${pr.id}')" class="w-5 h-5 rounded bg-violet-100 hover:bg-rose-500 hover:text-white text-violet-700 text-[11px] font-black" aria-label="解除搭檔">✕</button>
+            </span>`).join('')
+        : '<span class="text-[11px] text-violet-500">目前沒有固定搭檔。</span>';
     }
 
     // ==================== 匯出 LINE 戰報與 CSV ====================
