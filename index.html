@@ -69,6 +69,63 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
+
+    /* ===== 滿版計分表：高對比雙主題 ===== */
+    .sb {
+      --sb-bg: #000000;
+      --sb-fg: #ffffff;
+      --sb-muted: #d4d4d4;
+      --sb-bar: #111111;
+      --sb-btn: #262626;
+      --sb-btn-hover: #3a3a3a;
+      --sb-btn-border: #525252;
+      --sb-press: #1f1f1f;
+      --sb-divider: #ffffff;
+      --sb-banner: rgba(0, 0, 0, 0.88);
+      background: var(--sb-bg);
+      color: var(--sb-fg);
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    .sb[data-theme="day"] {
+      --sb-bg: #ffffff;
+      --sb-fg: #000000;
+      --sb-muted: #262626;
+      --sb-bar: #f0f0f0;
+      --sb-btn: #e5e5e5;
+      --sb-btn-hover: #d4d4d4;
+      --sb-btn-border: #737373;
+      --sb-press: #e5e5e5;
+      --sb-divider: #000000;
+      --sb-banner: rgba(255, 255, 255, 0.92);
+    }
+    .sb-bar { background: var(--sb-bar); border-bottom: 2px solid var(--sb-btn-border); }
+    .sb-muted { color: var(--sb-muted); }
+    .sb-chip { background: var(--sb-fg); color: var(--sb-bg); }
+    .sb-btn { background: var(--sb-btn); color: var(--sb-fg); border: 1.5px solid var(--sb-btn-border); transition: background 0.15s, transform 0.1s; }
+    .sb-btn:hover { background: var(--sb-btn-hover); }
+    .sb-half { background: var(--sb-bg); transition: background 0.12s; }
+    .sb-half:active { background: var(--sb-press); }
+    .sb-half-b { border-left: 4px solid var(--sb-divider); }
+    .sb-banner { background: var(--sb-banner); color: var(--sb-fg); }
+    .sb-score { font-size: clamp(5rem, min(32vw, 40vh), 22rem); }
+    @keyframes sbPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+    .sb-pop { animation: sbPop 0.22s ease-out; }
+    .sb-plus, .sb-minus { height: 6rem; transition: transform 0.1s, filter 0.1s; }
+    .sb-plus { box-shadow: 0 0 0 3px var(--sb-fg); }
+    .sb-plus:active { filter: brightness(0.85); }
+
+    /* 手機橫拿：收起名字以外的空間，讓數字更大 */
+    @media (orientation: landscape) and (max-height: 500px) {
+      .sb-half { gap: 0.25rem; }
+      .sb-score { font-size: clamp(4rem, min(26vw, 38vh), 22rem); }
+      .sb-plus, .sb-minus { height: 4rem; }
+      .sb-names { font-size: 0.875rem; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-[#f8fafc] text-slate-800 selection:bg-emerald-200 selection:text-emerald-950">
@@ -200,7 +257,7 @@
 
       <!-- 球場與即時比分面板 -->
       <div class="bg-white border border-[#e2e8f0] rounded-3xl p-4 sm:p-5 shadow-md shadow-slate-200/50">
-        
+
         <!-- 場次標頭與動畫速度控制 -->
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
           <div class="flex items-center gap-2">
@@ -226,7 +283,7 @@
         <!-- 視覺化翡翠綠色匹克球場 + 場上 4 人卡片 -->
         <div class="relative rounded-2xl pickleball-court-bg p-3 sm:p-4 shadow-inner mb-4 border border-emerald-600/30">
           <div class="relative border-[3px] border-white rounded-xl overflow-hidden grid grid-cols-2 min-h-[185px] sm:min-h-[205px] bg-emerald-600/40">
-            
+
             <!-- 左半場：隊伍 A (Sky Blue 天藍色主題) -->
             <div class="relative border-r border-white/60 p-2.5 sm:p-3.5 flex flex-col justify-between">
               <div class="flex items-center justify-between z-10">
@@ -267,6 +324,10 @@
 
         <!-- 比分輸入器與快捷比分 -->
         <div class="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 sm:p-4">
+          <!-- 開啟滿版計分表 -->
+          <button id="btn-open-scoreboard" onclick="openScoreboard()" class="w-full mb-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-sm shadow-sm active:scale-[0.99] transition flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+            <span>滿版計分表</span>
+          </button>
           <!-- 快捷比分列 -->
           <div class="flex items-center justify-between flex-wrap gap-1.5 mb-3 pb-2.5 border-b border-slate-200/70">
             <span class="text-[11px] font-bold text-slate-500">⚡ 快捷填入比分：</span>
@@ -375,7 +436,7 @@
     <!-- 右側區塊：多維度戰績與數據分析儀表板 (佔 5 欄) -->
     <aside class="lg:col-span-5 flex flex-col gap-4">
       <div class="bg-white border border-[#e2e8f0] rounded-3xl p-4 sm:p-5 shadow-md shadow-slate-200/50 flex-1 flex flex-col">
-        
+
         <!-- 儀表板標題與匯出按鈕 -->
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <h2 class="font-black text-base sm:text-lg text-slate-900">📊 戰績與數據分析</h2>
@@ -462,6 +523,71 @@
   <footer class="max-w-7xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
     開發作者：Kyle, Chuang
   </footer>
+
+  <!-- ==================== 滿版計分表 (Fullscreen Scoreboard) ==================== -->
+  <!-- data-theme: night = 黑底白字（預設，室內/夜間）｜ day = 白底黑字（戶外陽光下） -->
+  <div id="scoreboard-overlay" data-theme="night" class="sb hidden fixed inset-0 z-[60] flex flex-col select-none">
+    <!-- 頂列 -->
+    <div class="sb-bar flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="sb-match-badge" class="sb-chip px-2.5 py-1 rounded-lg font-black text-sm">第 1 場</span>
+        <span id="sb-target-label" class="sb-muted text-xs sm:text-sm font-bold truncate">11 分制・需領先 2 分</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="sb-theme-btn" onclick="toggleScoreboardTheme()" class="sb-btn px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold">☀️ 日間</button>
+        <button onclick="scoreboardUndoPoint()" class="sb-btn px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold">↩ 撤銷</button>
+        <button onclick="scoreboardReset()" class="sb-btn px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold">0:0</button>
+        <button onclick="closeScoreboard()" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-black">✕ 關閉</button>
+      </div>
+    </div>
+
+    <!-- 雙隊計分區（點擊半場 +1） -->
+    <div class="flex-1 grid grid-cols-2 min-h-0">
+      <div onclick="scoreboardPoint('A', 1)" class="sb-half relative flex flex-col items-center justify-center gap-2 cursor-pointer p-3 min-w-0">
+        <div class="sb-strip absolute top-0 left-0 right-0 h-3" style="background:#0284c7"></div>
+        <div class="flex items-center gap-2 mt-2">
+          <span class="w-4 h-4 rounded-full" style="background:#0284c7"></span>
+          <span class="text-sm sm:text-lg font-black tracking-wider">隊伍 A</span>
+        </div>
+        <div id="sb-names-a" class="sb-muted sb-names text-sm sm:text-2xl font-bold text-center break-words max-w-full"></div>
+        <div id="sb-score-a" class="sb-score font-black leading-none tabular-nums">0</div>
+        <!-- 加扣分按鈕列：＋1 為主要（隊色實心大按鈕），−1 為次要（外框小按鈕） -->
+        <div class="sb-actions w-full flex items-stretch gap-2 mt-1">
+          <button onclick="event.stopPropagation(); scoreboardPoint('A', -1)" aria-label="隊伍 A 扣 1 分" class="sb-btn sb-minus shrink-0 w-14 sm:w-20 rounded-2xl flex flex-col items-center justify-center leading-none active:scale-95">
+            <span class="text-2xl font-black">−1</span>
+          </button>
+          <button onclick="event.stopPropagation(); scoreboardPoint('A', 1)" aria-label="隊伍 A 加 1 分" class="sb-plus flex-1 min-w-0 rounded-2xl flex flex-col items-center justify-center leading-none text-white active:scale-95" style="background:#0284c7">
+            <span class="text-4xl sm:text-5xl font-black">＋1</span>
+          </button>
+        </div>
+      </div>
+      <div onclick="scoreboardPoint('B', 1)" class="sb-half sb-half-b relative flex flex-col items-center justify-center gap-2 cursor-pointer p-3 min-w-0">
+        <div class="sb-strip absolute top-0 left-0 right-0 h-3" style="background:#ea580c"></div>
+        <div class="flex items-center gap-2 mt-2">
+          <span class="w-4 h-4 rounded-full" style="background:#ea580c"></span>
+          <span class="text-sm sm:text-lg font-black tracking-wider">隊伍 B</span>
+        </div>
+        <div id="sb-names-b" class="sb-muted sb-names text-sm sm:text-2xl font-bold text-center break-words max-w-full"></div>
+        <div id="sb-score-b" class="sb-score font-black leading-none tabular-nums">0</div>
+        <!-- 加扣分按鈕列：＋1 為主要（隊色實心大按鈕），−1 為次要（外框小按鈕） -->
+        <div class="sb-actions w-full flex items-stretch gap-2 mt-1">
+          <button onclick="event.stopPropagation(); scoreboardPoint('B', -1)" aria-label="隊伍 B 扣 1 分" class="sb-btn sb-minus shrink-0 w-14 sm:w-20 rounded-2xl flex flex-col items-center justify-center leading-none active:scale-95">
+            <span class="text-2xl font-black">−1</span>
+            <span class="text-[10px] font-bold mt-1">扣分</span>
+          </button>
+          <button onclick="event.stopPropagation(); scoreboardPoint('B', 1)" aria-label="隊伍 B 加 1 分" class="sb-plus flex-1 min-w-0 rounded-2xl flex flex-col items-center justify-center leading-none text-white active:scale-95" style="background:#ea580c">
+            <span class="text-4xl sm:text-5xl font-black">＋1</span>
+            <span class="text-xs font-bold mt-1">得分</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 比賽結束提示 -->
+    <div id="sb-finish-banner" class="sb-banner hidden absolute inset-0 flex items-center justify-center p-6">
+      <div id="sb-finish-text" class="text-center text-3xl sm:text-5xl font-black"></div>
+    </div>
+  </div>
 
   <!-- ==================== 彈窗 1：個人深度分析 (Player Profile Modal) ==================== -->
   <div id="modal-player-detail" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
@@ -829,6 +955,7 @@
       // 更新兩步驟與一鍵按鈕狀態
       const isWaitingEnter = appState.stepStage === 'WAITING_ENTER';
       document.getElementById('btn-finish-match').disabled = isWaitingEnter;
+      document.getElementById('btn-open-scoreboard').disabled = isWaitingEnter;
       document.getElementById('btn-step1-split').disabled = isWaitingEnter;
       document.getElementById('btn-step2-enter').disabled = !isWaitingEnter;
 
@@ -1601,6 +1728,185 @@
     }
 
     // ==================== 啟動入口 ====================
+    // ==================== 滿版計分表 ====================
+    // 即時比分只存在記憶體；換場次時自動歸零
+    let scoreboard = { matchNo: null, a: 0, b: 0, history: [], finishing: false };
+    const SB_TAP_GUARD_MS = 300;      // 防連點：300ms 內的重複點擊忽略
+    const SB_THEME_KEY = 'pickleflow.scoreboardTheme';
+    let sbLastTapAt = 0;
+    let sbWakeLock = null;
+
+    function isGameOver(a, b) {
+      const target = appState.targetScore || 11;
+      return Math.max(a, b) >= target && Math.abs(a - b) >= 2;
+    }
+
+    function isScoreboardOpen() {
+      return !document.getElementById('scoreboard-overlay').classList.contains('hidden');
+    }
+
+    // ----- 日間 / 夜間主題（記住上次選擇） -----
+    function loadScoreboardTheme() {
+      try {
+        const t = localStorage.getItem(SB_THEME_KEY);
+        if (t === 'day' || t === 'night') return t;
+      } catch (e) { /* ignore */ }
+      return 'night';
+    }
+
+    function applyScoreboardTheme(theme) {
+      document.getElementById('scoreboard-overlay').setAttribute('data-theme', theme);
+      // 按鈕顯示「切換後」的模式
+      document.getElementById('sb-theme-btn').textContent = theme === 'night' ? '☀️ 日間' : '🌙 夜間';
+    }
+
+    function toggleScoreboardTheme() {
+      const current = document.getElementById('scoreboard-overlay').getAttribute('data-theme');
+      const next = current === 'night' ? 'day' : 'night';
+      applyScoreboardTheme(next);
+      try { localStorage.setItem(SB_THEME_KEY, next); } catch (e) { /* ignore */ }
+    }
+
+    // ----- 螢幕常亮（Wake Lock；不支援或非 HTTPS 時略過） -----
+    async function requestScoreboardWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !sbWakeLock) {
+          sbWakeLock = await navigator.wakeLock.request('screen');
+          sbWakeLock.addEventListener('release', () => { sbWakeLock = null; });
+        }
+      } catch (e) { sbWakeLock = null; }
+    }
+
+    function releaseScoreboardWakeLock() {
+      try { if (sbWakeLock) sbWakeLock.release(); } catch (e) { /* ignore */ }
+      sbWakeLock = null;
+    }
+
+    // 切到背景再回來時，系統會自動釋放 Wake Lock，需重新取得
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && isScoreboardOpen()) {
+        requestScoreboardWakeLock();
+      }
+    });
+
+    function openScoreboard() {
+      if (appState.stepStage !== 'PLAYING' || appState.courtA.length < 2 || appState.courtB.length < 2) {
+        showToast('目前沒有進行中的比賽，請先完成輪轉進場。', 'warning');
+        return;
+      }
+      if (scoreboard.matchNo !== appState.matchNumber) {
+        scoreboard = { matchNo: appState.matchNumber, a: 0, b: 0, history: [], finishing: false };
+      }
+      scoreboard.finishing = false;
+      const names = ids => ids.map(id => escapeHtml(getPlayerById(id).name)).join(' & ');
+      document.getElementById('sb-names-a').innerHTML = names(appState.courtA);
+      document.getElementById('sb-names-b').innerHTML = names(appState.courtB);
+      document.getElementById('sb-match-badge').textContent = `第 ${appState.matchNumber} 場`;
+      document.getElementById('sb-target-label').textContent = `${appState.targetScore} 分制・需領先 2 分`;
+      document.getElementById('sb-finish-banner').classList.add('hidden');
+      applyScoreboardTheme(loadScoreboardTheme());
+      renderScoreboard();
+
+      const overlay = document.getElementById('scoreboard-overlay');
+      overlay.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      // 盡量進入瀏覽器全螢幕（不支援時忽略）
+      try {
+        if (overlay.requestFullscreen && !document.fullscreenElement) {
+          overlay.requestFullscreen().catch(() => {});
+        }
+      } catch (e) { /* ignore */ }
+      requestScoreboardWakeLock();
+    }
+
+    function closeScoreboard() {
+      document.getElementById('scoreboard-overlay').classList.add('hidden');
+      document.body.style.overflow = '';
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      } catch (e) { /* ignore */ }
+      releaseScoreboardWakeLock();
+    }
+
+    function renderScoreboard(changedTeam) {
+      document.getElementById('sb-score-a').textContent = scoreboard.a;
+      document.getElementById('sb-score-b').textContent = scoreboard.b;
+      if (changedTeam) {
+        const el = document.getElementById(changedTeam === 'A' ? 'sb-score-a' : 'sb-score-b');
+        el.classList.remove('sb-pop');
+        void el.offsetWidth; // 重新觸發動畫
+        el.classList.add('sb-pop');
+      }
+    }
+
+    function sbVibrate(pattern) {
+      try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* ignore */ }
+    }
+
+    function scoreboardPoint(team, delta) {
+      if (scoreboard.finishing) return;
+      const now = Date.now();
+      if (now - sbLastTapAt < SB_TAP_GUARD_MS) return;
+      sbLastTapAt = now;
+
+      const key = team === 'A' ? 'a' : 'b';
+      const next = Math.max(0, Math.min(99, scoreboard[key] + delta));
+      if (next === scoreboard[key]) return;
+      scoreboard.history.push({ a: scoreboard.a, b: scoreboard.b });
+      scoreboard[key] = next;
+      renderScoreboard(team);
+      sbVibrate(delta > 0 ? 30 : [20, 40, 20]);
+
+      if (isGameOver(scoreboard.a, scoreboard.b)) {
+        finishScoreboardGame();
+      }
+    }
+
+    function scoreboardUndoPoint() {
+      if (scoreboard.finishing || scoreboard.history.length === 0) return;
+      const prev = scoreboard.history.pop();
+      scoreboard.a = prev.a;
+      scoreboard.b = prev.b;
+      renderScoreboard();
+      sbVibrate([20, 40, 20]);
+    }
+
+    function scoreboardReset() {
+      if (scoreboard.finishing) return;
+      scoreboard.history.push({ a: scoreboard.a, b: scoreboard.b });
+      scoreboard.a = 0;
+      scoreboard.b = 0;
+      renderScoreboard();
+    }
+
+    // 比分結束：顯示結果 → 關閉計分表 → 自動代入下方比分欄位
+    function finishScoreboardGame() {
+      scoreboard.finishing = true;
+      const { a, b } = scoreboard;
+      const winTeam = a > b ? 'A' : 'B';
+      const winColor = winTeam === 'A' ? '#0284c7' : '#ea580c';
+      const banner = document.getElementById('sb-finish-banner');
+      document.getElementById('sb-finish-text').innerHTML =
+        `<span style="color:${winColor}">🏆 隊伍 ${winTeam} 獲勝</span><br><span class="text-6xl sm:text-8xl tabular-nums">${a} : ${b}</span>`;
+      banner.classList.remove('hidden');
+      sbVibrate([80, 60, 80, 60, 160]);
+
+      setTimeout(() => {
+        quickSetScore(a, b);
+        closeScoreboard();
+        scoreboard.finishing = false;
+        showToast(`比分 ${a}:${b} 已自動代入，確認後請按「結束本場並執行雙排交錯輪轉」。`, 'success');
+        document.getElementById('btn-finish-match').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 1500);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (!isScoreboardOpen()) return;
+      if (e.key === 'Escape') closeScoreboard();
+    });
+
     window.onload = function () {
       if (loadState()) {
         enterDashboardView();
