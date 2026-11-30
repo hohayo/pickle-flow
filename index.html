@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="author" content="Kyle, Chuang" />
-  <title>匹克球雙排交錯輪轉與競賽管理 App</title>
+  <title>匹克球輪轉與競賽管理 App</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
@@ -163,7 +163,7 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-black tracking-tight text-slate-900 flex items-center gap-2">
-            匹克球雙排交錯輪轉與競賽管理 App
+            匹克球輪轉與競賽管理 App
             <span id="header-target-badge" class="hidden sm:inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
               11 分制
             </span>
@@ -175,7 +175,7 @@
       <!-- 頂部功能按鈕群 -->
       <div id="header-actions" class="hidden flex-wrap items-center gap-2">
         <button onclick="openRosterModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 transition flex items-center gap-1.5">
-          <span>👥</span> 中途增減球友
+          <span>👥</span> 球友增減
         </button>
         <button id="btn-undo" onclick="undoLastMatch()" disabled class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold border border-amber-200 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5">
           <span>↩</span> 撤銷上一場
@@ -193,12 +193,12 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5 mb-6">
         <div>
           <span class="text-xs font-black uppercase tracking-wider text-emerald-600">STEP 1 · TOURNAMENT SETUP</span>
-          <h2 class="text-2xl font-black text-slate-900 mt-1">開賽名單設定精靈</h2>
+          <h2 class="text-2xl font-black text-slate-900 mt-1">開賽名單設定</h2>
           <p class="text-xs sm:text-sm text-slate-500 mt-1">設定參賽人數（6～20 人）與球友姓名，前 4 人自動進場，其餘平均分配至左右排隊區。</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="applyPresetNames()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold border border-emerald-200 transition">
-            🎲 一鍵填入範例中文名字
+            🎲 一鍵填入範例
           </button>
           <button onclick="toggleBulkPaste()" class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold border border-sky-200 transition">
             📋 LINE 批量貼上解析
