@@ -3,76 +3,56 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>匹克球 10 人雙排交錯排隊法｜互動動畫模擬器</title>
+  <title>匹克球雙排交錯輪轉與競賽管理 App</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
     body {
-      font-family: 'Noto Sans TC', sans-serif;
-      background-color: #f1f5f9;
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #f8fafc;
       color: #0f172a;
       overflow-x: hidden;
     }
 
-    /* 球員圓徽平滑飛行過渡 */
-    .player-token {
-      position: absolute;
-      width: 54px;
-      height: 54px;
-      margin-left: -27px;
-      margin-top: -27px;
-      border-radius: 9999px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-weight: 900;
-      color: #ffffff;
-      box-shadow: 0 8px 16px -3px rgba(15, 23, 42, 0.28), 0 0 0 3px rgba(255, 255, 255, 0.92);
-      transition: left 0.75s cubic-bezier(0.22, 1, 0.36, 1),
-                  top 0.75s cubic-bezier(0.22, 1, 0.36, 1),
-                  transform 0.35s ease,
-                  box-shadow 0.35s ease;
-      z-index: 20;
-      user-select: none;
+    /* 翡翠綠主球場漸層 */
+    .pickleball-court-bg {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
     }
 
-    .player-token.slow-mode {
-      transition: left 1.5s cubic-bezier(0.22, 1, 0.36, 1),
-                  top 1.5s cubic-bezier(0.22, 1, 0.36, 1),
-                  transform 0.45s ease,
-                  box-shadow 0.45s ease;
-    }
-
-    .player-token.on-court {
-      transform: scale(1.08);
-      box-shadow: 0 12px 20px -4px rgba(15, 23, 42, 0.38), 0 0 0 3.5px #facc15;
-      z-index: 30;
-    }
-
-    .player-token.next-up {
-      box-shadow: 0 8px 15px -3px rgba(16, 185, 129, 0.4), 0 0 0 3px #34d399;
-    }
-
-    /* 球場網子紋理 */
+    /* 球場中央白色球網紋理 */
     .court-net {
       background-image: repeating-linear-gradient(
         0deg,
-        rgba(255, 255, 255, 0.85),
-        rgba(255, 255, 255, 0.85) 3px,
-        transparent 3px,
-        transparent 7px
+        rgba(255, 255, 255, 0.95),
+        rgba(255, 255, 255, 0.95) 3px,
+        rgba(15, 23, 42, 0.25) 3px,
+        rgba(15, 23, 42, 0.25) 6px
       ),
       repeating-linear-gradient(
         90deg,
-        rgba(255, 255, 255, 0.85),
-        rgba(255, 255, 255, 0.85) 3px,
-        transparent 3px,
-        transparent 7px
+        rgba(255, 255, 255, 0.95),
+        rgba(255, 255, 255, 0.95) 3px,
+        rgba(15, 23, 42, 0.25) 3px,
+        rgba(15, 23, 42, 0.25) 6px
       );
     }
 
-    /* 自訂捲軸 */
+    /* FLIP 飛行動畫卡片 */
+    .player-card-node {
+      transition: transform var(--anim-duration, 0.65s) cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+      will-change: transform;
+    }
+
+    @keyframes nextUpPulseLight {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35); }
+      50% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
+    }
+
+    .next-up-pulse {
+      animation: nextUpPulseLight 2s infinite;
+    }
+
+    /* 自訂明亮風捲軸 */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -90,790 +70,1537 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col bg-[#f8fafc] text-slate-800 selection:bg-emerald-200 selection:text-emerald-950">
+
+  <!-- 全域訊息提示 Toast (取代 alert) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- 頂部導覽列 -->
-  <header class="bg-slate-900 text-white shadow-md">
-    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+  <header class="bg-white/95 backdrop-blur border-b border-[#e2e8f0] sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-lime-400 text-slate-900 flex items-center justify-center font-black text-xl shadow-inner">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center font-black text-xl shadow-md shadow-emerald-500/20">
           🏓
         </div>
         <div>
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2">
-            匹克球 10 人「雙排交錯排隊法」模擬器
-            <span class="hidden sm:inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-              免記號碼・防固定搭檔
+          <h1 class="text-base sm:text-lg font-black tracking-tight text-slate-900 flex items-center gap-2">
+            匹克球雙排交錯輪轉與競賽管理 App
+            <span id="header-target-badge" class="hidden sm:inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              11 分制
             </span>
           </h1>
-          <p class="text-xs text-slate-400">單一球場 4 上 6 下｜打完拆對排入左右隊尾，下一場左右排頭各抓 2 人組隊</p>
+          <p class="text-[11px] text-slate-500">日光運動版｜雙排交錯強制拆對・即時比分與多維度戰績分析</p>
         </div>
       </div>
 
-      <!-- 速度與重置控制 -->
-      <div class="flex items-center gap-2">
-        <div class="bg-slate-800 p-1 rounded-xl flex items-center text-xs font-medium border border-slate-700">
-          <button id="btn-speed-normal" onclick="setSpeed(false)" class="px-3 py-1.5 rounded-lg bg-sky-500 text-white font-bold transition">
-            正常速度
-          </button>
-          <button id="btn-speed-slow" onclick="setSpeed(true)" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition">
-            慢動作解說
-          </button>
-        </div>
-        <button onclick="resetSimulation()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white text-xs font-bold border border-slate-700 transition flex items-center gap-1.5">
-          <span>↺</span> 重置回第 1 場
+      <!-- 頂部功能按鈕群 -->
+      <div id="header-actions" class="hidden flex-wrap items-center gap-2">
+        <button onclick="openRosterModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 transition flex items-center gap-1.5">
+          <span>👥</span> 中途增減球友
+        </button>
+        <button id="btn-undo" onclick="undoLastMatch()" disabled class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold border border-amber-200 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5">
+          <span>↩</span> 撤銷上一場
+        </button>
+        <button onclick="confirmResetApp()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold border border-rose-200 transition flex items-center gap-1.5">
+          <span>↺</span> 重新開賽
         </button>
       </div>
     </div>
   </header>
 
-  <!-- 主內容區 -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+  <!-- ==================== 視圖 1：開賽名單設定精靈 (Setup Wizard) ==================== -->
+  <section id="view-setup" class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:py-10">
+    <div class="bg-white border border-[#e2e8f0] rounded-3xl p-5 sm:p-8 shadow-xl shadow-slate-200/60">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5 mb-6">
+        <div>
+          <span class="text-xs font-black uppercase tracking-wider text-emerald-600">STEP 1 · TOURNAMENT SETUP</span>
+          <h2 class="text-2xl font-black text-slate-900 mt-1">開賽名單設定精靈</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">設定參賽人數（6～20 人）與球友姓名，前 4 人自動進場，其餘平均分配至左右排隊區。</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="applyPresetNames()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold border border-emerald-200 transition">
+            🎲 一鍵填入範例中文名字
+          </button>
+          <button onclick="toggleBulkPaste()" class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold border border-sky-200 transition">
+            📋 LINE 批量貼上解析
+          </button>
+        </div>
+      </div>
 
-    <!-- 左側：互動球場與排隊區舞台 (佔 7 欄) -->
+      <!-- LINE 批量貼上抽屜區 -->
+      <div id="bulk-paste-box" class="hidden mb-6 bg-sky-50/70 border border-sky-200 rounded-2xl p-4">
+        <label class="block text-xs font-bold text-sky-800 mb-2">
+          直接從 LINE 群組複製報名名單貼上（系統會自動過濾「1. 2、3)」等序號與空白，擷取 6～20 人）：
+        </label>
+        <textarea id="bulk-paste-input" rows="4" placeholder="例如：&#10;1. 陳阿明&#10;2. 林小華&#10;3. 張志豪&#10;4. 王雅婷&#10;5. 李冠宇&#10;6. 黃佳穎..." class="w-full bg-white border border-sky-200 rounded-xl p-3 text-sm text-slate-800 focus:outline-none focus:border-sky-500"></textarea>
+        <div class="flex justify-end gap-2 mt-2.5">
+          <button onclick="toggleBulkPaste()" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800">取消</button>
+          <button onclick="parseBulkNames()" class="px-4 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-600 text-white text-xs font-black shadow-sm transition">自動解析並套用</button>
+        </div>
+      </div>
+
+      <!-- 賽制與人數參數列 -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        <!-- 總人數控制 -->
+        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
+          <label class="block text-xs font-bold text-slate-600 mb-2">參賽總人數 (6 ~ 20 人)</label>
+          <div class="flex items-center gap-2">
+            <button onclick="changePlayerCount(-1)" class="w-10 h-10 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-black text-lg shadow-sm transition">-</button>
+            <input id="setup-count" type="number" min="6" max="20" value="10" onchange="setPlayerCount(this.value)" class="flex-1 h-10 bg-white border border-slate-200 rounded-xl text-center font-black text-lg text-emerald-600 focus:outline-none focus:border-emerald-500" />
+            <button onclick="changePlayerCount(1)" class="w-10 h-10 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-black text-lg shadow-sm transition">+</button>
+          </div>
+        </div>
+
+        <!-- 目標分數 -->
+        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
+          <label class="block text-xs font-bold text-slate-600 mb-2">賽制目標分數</label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" onclick="selectTargetScore(11)" id="target-btn-11" class="target-score-btn h-10 rounded-xl bg-emerald-600 text-white font-black text-sm shadow-sm transition">11 分</button>
+            <button type="button" onclick="selectTargetScore(15)" id="target-btn-15" class="target-score-btn h-10 rounded-xl bg-white border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-100 transition">15 分</button>
+            <button type="button" onclick="selectTargetScore(21)" id="target-btn-21" class="target-score-btn h-10 rounded-xl bg-white border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-100 transition">21 分</button>
+          </div>
+        </div>
+
+        <!-- 輪轉模式說明 -->
+        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
+          <label class="block text-xs font-bold text-slate-600 mb-2">場次輪轉機制</label>
+          <div class="h-10 px-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+            <span class="text-xs font-black text-emerald-700">雙排交錯強制拆對</span>
+            <span class="text-[11px] font-bold text-emerald-600">不綁固定搭檔</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 球友姓名編輯網格 -->
+      <div class="mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-1 mb-3">
+          <span class="text-xs font-black text-slate-700">球友名單編輯（前 4 位自動進入第 1 場開打）</span>
+          <span class="text-[11px] font-bold text-slate-500">
+            <span class="text-sky-600">#1~2 隊伍 A</span> ｜ <span class="text-orange-600">#3~4 隊伍 B</span> ｜ #5 起平均進左右排隊
+          </span>
+        </div>
+        <div id="setup-players-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <!-- 由 JS 動態生成輸入框 -->
+        </div>
+      </div>
+
+      <!-- 開始比賽 CTA -->
+      <button onclick="startTournament()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black text-base sm:text-lg shadow-lg shadow-emerald-500/25 active:scale-[0.99] transition flex items-center justify-center gap-2">
+        <span>🚀 確認名單並開始比賽</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== 視圖 2：主賽場與數據分析儀表板 (Main App) ==================== -->
+  <main id="view-dashboard" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- 左側區塊：翡翠綠主球場、比分錄入、兩步驟動畫與雙排排隊區 (佔 7 欄) -->
     <section class="lg:col-span-7 flex flex-col gap-4">
 
-      <!-- 狀態橫幅與控制按鈕列 -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5">
-            <span id="badge-match" class="px-3 py-1 rounded-xl bg-indigo-600 text-white font-black text-sm shadow-sm">
+      <!-- 球場與即時比分面板 -->
+      <div class="bg-white border border-[#e2e8f0] rounded-3xl p-4 sm:p-5 shadow-md shadow-slate-200/50">
+        
+        <!-- 場次標頭與動畫速度控制 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+          <div class="flex items-center gap-2">
+            <span id="live-match-badge" class="px-3 py-1 rounded-xl bg-emerald-600 text-white font-black text-sm shadow-sm">
               第 1 場
             </span>
-            <span id="badge-phase" class="px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-xs">
-              比賽進行中（4 人在場上）
+            <span id="stage-status-pill" class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold border border-slate-200">
+              比賽進行中
             </span>
           </div>
-          <div id="matchup-banner" class="text-sm font-bold text-slate-700 bg-slate-100 px-3 py-1 rounded-xl">
-            隊伍 A (A+B) vs 隊伍 B (C+D)
-          </div>
-        </div>
 
-        <!-- 步驟解說提示框 -->
-        <div id="instruction-box" class="text-xs sm:text-sm bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-3.5 py-2.5 flex items-start gap-2">
-          <span class="text-base leading-none mt-0.5">💡</span>
-          <div id="instruction-text">
-            目前 <strong>A + B</strong> 對戰 <strong>C + D</strong>。點擊下方<strong>「模擬下一場」</strong>或使用<strong>「分步教學按鈕」</strong>，觀察打完後 4 人如何拆對飛向左右排尾端！
-          </div>
-        </div>
-
-        <!-- 操作按鈕組 -->
-        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-1">
-          <!-- 勝隊選擇 (影響紀錄與拆對視覺) -->
-          <div class="sm:col-span-4 flex flex-col justify-center bg-slate-50 p-2 rounded-xl border border-slate-200">
-            <span class="text-[11px] font-bold text-slate-500 mb-1 text-center">本場勝隊設定（可選）</span>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button id="btn-win-left" onclick="selectWinner('A')" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-sky-600 text-white shadow-sm transition">
-                藍隊(左)勝
-              </button>
-              <button id="btn-win-right" onclick="selectWinner('B')" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-300 hover:bg-slate-100 transition">
-                橘隊(右)勝
-              </button>
-            </div>
-          </div>
-
-          <!-- 分步演示控制 -->
-          <div class="sm:col-span-4 flex flex-col justify-center bg-slate-50 p-2 rounded-xl border border-slate-200">
-            <span class="text-[11px] font-bold text-slate-500 mb-1 text-center">分步現場教學演示</span>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button id="btn-step1" onclick="stepSplitToQueues()" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-sm disabled:opacity-40 disabled:cursor-not-allowed transition">
-                1. 拆對下場
-              </button>
-              <button id="btn-step2" onclick="stepEnterCourt()" disabled class="py-1.5 px-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm disabled:opacity-40 disabled:cursor-not-allowed transition">
-                2. 排頭進場
-              </button>
-            </div>
-          </div>
-
-          <!-- 一鍵自動輪轉 -->
-          <div class="sm:col-span-4 flex items-stretch">
-            <button id="btn-auto-next" onclick="autoNextMatch()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-black text-sm shadow-md hover:shadow-lg active:scale-[0.99] transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
-              <span>▶ 模擬下一場</span>
+          <!-- 動畫速度切換 (正常 / 慢動作解說) -->
+          <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <button id="speed-normal-btn" onclick="setAnimSpeed('normal')" class="px-2.5 py-1 rounded-lg bg-white text-slate-800 shadow-sm text-[11px] font-black transition">
+              ⚡ 正常速度
+            </button>
+            <button id="speed-slow-btn" onclick="setAnimSpeed('slow')" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-800 text-[11px] font-bold transition">
+              🐢 慢動作解說
             </button>
           </div>
         </div>
-      </div>
 
-      <!-- 動態視覺舞台容器 (相對定位，承載球場、排隊軌道與浮動球員圓徽) -->
-      <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200">
-        <div id="arena-stage" class="relative w-full h-[540px] sm:h-[580px] rounded-xl bg-slate-100 overflow-hidden select-none border border-slate-200">
-
-          <!-- 動態飛行軌跡 SVG 層 -->
-          <svg id="trajectory-svg" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
-
-          <!-- 上半部：標準匹克球場俯視圖 (佔高度 50%) -->
-          <div class="absolute top-3 left-3 right-3 h-[47%] rounded-xl bg-emerald-700 p-2.5 sm:p-3.5 shadow-inner flex flex-col justify-between">
-            <div class="flex justify-between items-center text-[11px] font-bold text-emerald-100 px-1">
-              <span class="bg-sky-600/90 text-white px-2 py-0.5 rounded-md shadow-sm">隊伍 A（左排頭 2 人組隊）</span>
-              <span class="tracking-widest opacity-90">PICKLEBALL COURT</span>
-              <span class="bg-orange-500/90 text-white px-2 py-0.5 rounded-md shadow-sm">隊伍 B（右排頭 2 人組隊）</span>
+        <!-- 視覺化翡翠綠色匹克球場 + 場上 4 人卡片 -->
+        <div class="relative rounded-2xl pickleball-court-bg p-3 sm:p-4 shadow-inner mb-4 border border-emerald-600/30">
+          <div class="relative border-[3px] border-white rounded-xl overflow-hidden grid grid-cols-2 min-h-[185px] sm:min-h-[205px] bg-emerald-600/40">
+            
+            <!-- 左半場：隊伍 A (Sky Blue 天藍色主題) -->
+            <div class="relative border-r border-white/60 p-2.5 sm:p-3.5 flex flex-col justify-between">
+              <div class="flex items-center justify-between z-10">
+                <span class="px-2.5 py-0.5 rounded-lg bg-sky-500 text-white text-[11px] font-black shadow-sm border border-sky-300">
+                  隊伍 A（左場）
+                </span>
+                <span class="text-[10px] font-black text-white/80 tracking-wider hidden sm:inline">TEAM A</span>
+              </div>
+              <!-- 左隊 2 名球員插槽 -->
+              <div id="court-team-a" class="my-auto flex flex-col gap-2 py-1.5 z-10 min-h-[104px] justify-center">
+                <!-- 由 JS 渲染球員卡 -->
+              </div>
+              <!-- 廚房區 (Non-Volley Zone) -->
+              <div class="absolute top-0 bottom-0 right-0 w-[24%] bg-emerald-900/20 border-l-[2.5px] border-white pointer-events-none"></div>
             </div>
 
-            <!-- 藍色球場主體 -->
-            <div class="relative flex-1 my-1.5 bg-sky-600 border-2 border-white rounded-md overflow-hidden flex">
-              <!-- 左半場 -->
-              <div class="w-1/2 h-full relative border-r border-white/40 flex">
-                <!-- 左發球區 (分為上下兩格) -->
-                <div class="w-[68%] h-full flex flex-col border-r-2 border-white">
-                  <div class="h-1/2 border-b-2 border-white relative flex items-center justify-center">
-                    <span class="text-[10px] font-bold text-white/40">A1 站位</span>
-                  </div>
-                  <div class="h-1/2 relative flex items-center justify-center">
-                    <span class="text-[10px] font-bold text-white/40">A2 站位</span>
-                  </div>
-                </div>
-                <!-- 左廚房區 (NVZ) -->
-                <div class="w-[32%] h-full bg-sky-500/70 flex items-center justify-center">
-                  <span class="text-[10px] font-bold text-white/60 [writing-mode:vertical-rl] tracking-widest">廚房區</span>
-                </div>
+            <!-- 中央白色球網 -->
+            <div class="absolute top-0 bottom-0 left-1/2 -ml-1.5 w-3 court-net z-20 shadow-md pointer-events-none"></div>
+
+            <!-- 右半場：隊伍 B (Amber/Orange 暖橘色主題) -->
+            <div class="relative p-2.5 sm:p-3.5 flex flex-col justify-between">
+              <div class="flex items-center justify-between z-10">
+                <span class="text-[10px] font-black text-white/80 tracking-wider hidden sm:inline">TEAM B</span>
+                <span class="px-2.5 py-0.5 rounded-lg bg-orange-500 text-white text-[11px] font-black shadow-sm border border-orange-300 ml-auto">
+                  隊伍 B（右場）
+                </span>
               </div>
-
-              <!-- 中央球網 -->
-              <div class="w-2.5 h-full court-net bg-slate-900/40 z-10 shadow-md"></div>
-
-              <!-- 右半場 -->
-              <div class="w-1/2 h-full relative flex">
-                <!-- 右廚房區 (NVZ) -->
-                <div class="w-[32%] h-full bg-sky-500/70 border-r-2 border-white flex items-center justify-center">
-                  <span class="text-[10px] font-bold text-white/60 [writing-mode:vertical-rl] tracking-widest">廚房區</span>
-                </div>
-                <!-- 右發球區 (分為上下兩格) -->
-                <div class="w-[68%] h-full flex flex-col">
-                  <div class="h-1/2 border-b-2 border-white relative flex items-center justify-center">
-                    <span class="text-[10px] font-bold text-white/40">B1 站位</span>
-                  </div>
-                  <div class="h-1/2 relative flex items-center justify-center">
-                    <span class="text-[10px] font-bold text-white/40">B2 站位</span>
-                  </div>
-                </div>
+              <!-- 右隊 2 名球員插槽 -->
+              <div id="court-team-b" class="my-auto flex flex-col gap-2 py-1.5 z-10 min-h-[104px] justify-center">
+                <!-- 由 JS 渲染球員卡 -->
               </div>
-            </div>
-          </div>
-
-          <!-- 下半部：場邊雙排交錯排隊區 (佔高度 47%) -->
-          <div class="absolute bottom-3 left-3 right-3 h-[47%] grid grid-cols-2 gap-3 sm:gap-5">
-
-            <!-- 左排隊伍軌道 -->
-            <div class="bg-white rounded-xl border-2 border-sky-200 p-2.5 flex flex-col justify-between shadow-sm relative">
-              <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                <div class="flex items-center gap-1.5">
-                  <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
-                  <h3 class="font-black text-xs sm:text-sm text-slate-800">左排隊伍（Left）</h3>
-                </div>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-50 text-sky-700">湊成隊伍 A</span>
-              </div>
-
-              <!-- 排隊方向指示 -->
-              <div class="flex items-center justify-between text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-                <span>▲ 排頭（前 2 位下一場進左半場）</span>
-              </div>
-
-              <!-- 4 個排隊槽位視覺框 (Slot 0~3) -->
-              <div class="flex-1 grid grid-rows-4 gap-1.5 my-1">
-                <div class="rounded-lg border border-dashed border-emerald-400 bg-emerald-50/40 flex items-center px-2.5">
-                  <span class="text-[10px] font-bold text-emerald-600">第 1 順位 (進場)</span>
-                </div>
-                <div class="rounded-lg border border-dashed border-emerald-400 bg-emerald-50/40 flex items-center px-2.5">
-                  <span class="text-[10px] font-bold text-emerald-600">第 2 順位 (進場)</span>
-                </div>
-                <div class="rounded-lg border border-dashed border-slate-300 bg-slate-50/60 flex items-center px-2.5">
-                  <span class="text-[10px] font-bold text-slate-400">第 3 順位 (等待)</span>
-                </div>
-                <div class="rounded-lg border border-dashed border-amber-300 bg-amber-50/40 flex items-center px-2.5">
-                  <span class="text-[10px] font-bold text-amber-600">排尾（下場補入）</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- 右排隊伍軌道 -->
-            <div class="bg-white rounded-xl border-2 border-orange-200 p-2.5 flex flex-col justify-between shadow-sm relative">
-              <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                <div class="flex items-center gap-1.5">
-                  <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
-                  <h3 class="font-black text-xs sm:text-sm text-slate-800">右排隊伍（Right）</h3>
-                </div>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-orange-50 text-orange-700">湊成隊伍 B</span>
-              </div>
-
-              <!-- 排隊方向指示 -->
-              <div class="flex items-center justify-between text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-                <span>▲ 排頭（前 2 位下一場進右半場）</span>
-              </div>
-
-              <!-- 4 個排隊槽位視覺框 (Slot 0~3) -->
-              <div class="flex-1 grid grid-rows-4 gap-1.5 my-1">
-                <div class="rounded-lg border border-dashed border-emerald-400 bg-emerald-50/40 flex items-center px-2.5">
-                  <span class="text-[10px] font-bold text-emerald-600">第 1 順位 (進場)</span>
-                </div>
-                <div class="rounded-lg border border-dashed border-emerald-400 bg-emerald-50/40 flex items-center px-2.5">
-                  <span class="text-[10px] font-bold text-emerald-600">第 2 順位 (進場)</span>
-                </div>
-                <div class="rounded-lg border border-dashed border-slate-300 bg-slate-50/60 flex items-center px-2.5">
-                  <span class="text-[10px] font-bold text-slate-400">第 3 順位 (等待)</span>
-                </div>
-                <div class="rounded-lg border border-dashed border-amber-300 bg-amber-50/40 flex items-center px-2.5">
-                  <span class="text-[10px] font-bold text-amber-600">排尾（下場補入）</span>
-                </div>
-              </div>
+              <!-- 廚房區 (Non-Volley Zone) -->
+              <div class="absolute top-0 bottom-0 left-0 w-[24%] bg-emerald-900/20 border-r-[2.5px] border-white pointer-events-none"></div>
             </div>
 
           </div>
-
-          <!-- 10 顆球員圓徽將由 JS 動態注入並定位於此 -->
-          <div id="tokens-layer" class="absolute inset-0 pointer-events-none"></div>
-
         </div>
 
-        <!-- 圖例說明 -->
-        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 px-1">
-          <div class="flex flex-wrap items-center gap-4">
-            <span class="flex items-center gap-1.5">
-              <span class="w-3.5 h-3.5 rounded-full bg-indigo-500 ring-2 ring-yellow-400 inline-block"></span>
-              場上對戰中（4人）
-            </span>
-            <span class="flex items-center gap-1.5">
-              <span class="w-3.5 h-3.5 rounded-full bg-teal-500 ring-2 ring-emerald-400 inline-block"></span>
-              排頭準備上場（左右各2人）
-            </span>
-            <span class="flex items-center gap-1.5">
-              <span class="px-1.5 py-0.2 bg-slate-800 text-white rounded text-[10px] font-bold">2場</span>
-              右上角數字＝累計上場次數
-            </span>
+        <!-- 比分輸入器與快捷比分 -->
+        <div class="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 sm:p-4">
+          <!-- 快捷比分列 -->
+          <div class="flex items-center justify-between flex-wrap gap-1.5 mb-3 pb-2.5 border-b border-slate-200/70">
+            <span class="text-[11px] font-bold text-slate-500">⚡ 快捷填入比分：</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button onclick="quickSetScore(11, 7)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-[11px] font-black border border-slate-200 shadow-2xs transition">11:7</button>
+              <button onclick="quickSetScore(11, 8)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-[11px] font-black border border-slate-200 shadow-2xs transition">11:8</button>
+              <button onclick="quickSetScore(11, 9)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-[11px] font-black border border-slate-200 shadow-2xs transition">11:9</button>
+              <button onclick="quickSetScore(7, 11)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 text-[11px] font-black border border-slate-200 shadow-2xs transition">7:11</button>
+              <button onclick="quickSetScore(9, 11)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 text-[11px] font-black border border-slate-200 shadow-2xs transition">9:11</button>
+            </div>
           </div>
-          <span class="text-[11px] text-slate-400">拆對規則：同隊搭檔必拆入左右不同排</span>
+
+          <!-- 雙隊比分加減控制器 -->
+          <div class="grid grid-cols-11 items-center gap-2 mb-4">
+            <!-- 隊伍 A 比分 (天藍) -->
+            <div class="col-span-5 flex flex-col items-center">
+              <span class="text-[11px] font-black text-sky-600 mb-1.5">隊伍 A 得分</span>
+              <div class="flex items-center gap-1.5 w-full justify-center">
+                <button onclick="adjustScore('A', -1)" class="w-9 h-10 sm:w-10 sm:h-11 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-black text-lg active:scale-95 transition shadow-2xs">-</button>
+                <input id="score-input-a" type="number" min="0" max="99" value="11" class="w-14 sm:w-16 h-10 sm:h-11 bg-white border-2 border-sky-400 focus:border-sky-600 rounded-xl text-center font-black text-xl sm:text-2xl text-sky-700 focus:outline-none shadow-2xs" />
+                <button onclick="adjustScore('A', 1)" class="w-9 h-10 sm:w-10 sm:h-11 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-black text-lg active:scale-95 transition shadow-sm">+</button>
+              </div>
+            </div>
+
+            <!-- VS 分隔 -->
+            <div class="col-span-1 text-center font-black text-slate-400 text-sm sm:text-base pt-5">
+              VS
+            </div>
+
+            <!-- 隊伍 B 比分 (暖橘) -->
+            <div class="col-span-5 flex flex-col items-center">
+              <span class="text-[11px] font-black text-orange-600 mb-1.5">隊伍 B 得分</span>
+              <div class="flex items-center gap-1.5 w-full justify-center">
+                <button onclick="adjustScore('B', -1)" class="w-9 h-10 sm:w-10 sm:h-11 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-black text-lg active:scale-95 transition shadow-2xs">-</button>
+                <input id="score-input-b" type="number" min="0" max="99" value="7" class="w-14 sm:w-16 h-10 sm:h-11 bg-white border-2 border-orange-400 focus:border-orange-600 rounded-xl text-center font-black text-xl sm:text-2xl text-orange-700 focus:outline-none shadow-2xs" />
+                <button onclick="adjustScore('B', 1)" class="w-9 h-10 sm:w-10 sm:h-11 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black text-lg active:scale-95 transition shadow-sm">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 輪轉控制按鈕區：一鍵自動輪轉 + 兩步驟分步教學 -->
+          <div class="flex flex-col gap-2">
+            <button id="btn-finish-match" onclick="completeCurrentMatchOneClick()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black text-sm sm:text-base shadow-md shadow-emerald-500/20 active:scale-[0.99] transition flex items-center justify-center gap-2">
+              <span>✅ 結束本場並執行雙排交錯輪轉</span>
+            </button>
+
+            <!-- 兩步驟分步教學按鈕列 -->
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button id="btn-step1-split" onclick="step1SplitOut()" class="py-2.5 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-black text-xs transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed">
+                <span>1️⃣ 拆對下場（飛向隊尾）</span>
+              </button>
+              <button id="btn-step2-enter" onclick="step2HeadEnter()" disabled class="py-2.5 px-3 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 font-black text-xs transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed">
+                <span>2️⃣ 排頭進場（組隊開打）</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
+
+      <!-- 場邊雙排交錯排隊區 (Left Queue & Right Queue) -->
+      <div class="bg-white border border-[#e2e8f0] rounded-3xl p-4 sm:p-5 shadow-md shadow-slate-200/50">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="font-black text-sm sm:text-base text-slate-900 flex items-center gap-2">
+              🔄 場邊雙排交錯排隊區
+              <span id="queue-total-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">場下 6 人</span>
+            </h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">每場結束後：勝隊拆入左右隊尾、敗隊拆入左右隊尾；下場由左右排頭前 2 人組隊進場</p>
+          </div>
+          <div id="next-up-preview" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800">
+            下一場預告：載入中...
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 sm:gap-4">
+          <!-- 左排隊伍 (天藍主題) -->
+          <div class="bg-sky-50/50 border border-sky-200 rounded-2xl p-3 flex flex-col">
+            <div class="flex items-center justify-between border-b border-sky-200/70 pb-2 mb-2.5">
+              <span class="text-xs font-black text-sky-700 flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> 左排隊伍 (Left)
+              </span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-700">前2位進隊伍A</span>
+            </div>
+            <div id="left-queue-list" class="flex flex-col gap-2 min-h-[150px]">
+              <!-- 由 JS 渲染 -->
+            </div>
+          </div>
+
+          <!-- 右排隊伍 (暖橘主題) -->
+          <div class="bg-orange-50/50 border border-orange-200 rounded-2xl p-3 flex flex-col">
+            <div class="flex items-center justify-between border-b border-orange-200/70 pb-2 mb-2.5">
+              <span class="text-xs font-black text-orange-700 flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span> 右排隊伍 (Right)
+              </span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-100 text-orange-700">前2位進隊伍B</span>
+            </div>
+            <div id="right-queue-list" class="flex flex-col gap-2 min-h-[150px]">
+              <!-- 由 JS 渲染 -->
+            </div>
+          </div>
+        </div>
+      </div>
+
     </section>
 
-    <!-- 右側：即時統計與對戰歷史面板 (佔 5 欄) -->
+    <!-- 右側區塊：多維度戰績與數據分析儀表板 (佔 5 欄) -->
     <aside class="lg:col-span-5 flex flex-col gap-4">
-
-      <!-- 球友 A~J 上場次數與已搭檔名單表 -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="font-black text-base text-slate-800">📊 10 位球友輪轉與搭檔統計</h2>
-            <p class="text-xs text-slate-500">驗證雙排交錯法是否均勻分配場次與打散搭檔</p>
+      <div class="bg-white border border-[#e2e8f0] rounded-3xl p-4 sm:p-5 shadow-md shadow-slate-200/50 flex-1 flex flex-col">
+        
+        <!-- 儀表板標題與匯出按鈕 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="font-black text-base sm:text-lg text-slate-900">📊 戰績與數據分析</h2>
+          <div class="flex items-center gap-1.5">
+            <button onclick="copyLineReport()" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-black transition flex items-center gap-1">
+              <span>💬</span> 複製 LINE 戰報
+            </button>
+            <button onclick="exportCSV()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition flex items-center gap-1">
+              <span>📥</span> CSV
+            </button>
           </div>
-          <span id="unique-pairs-badge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200">
-            已產生 2 組搭檔
-          </span>
         </div>
 
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="border-b border-slate-200 text-slate-500 bg-slate-50">
-                <th class="py-2 px-2.5 font-bold rounded-tl-lg">球友</th>
-                <th class="py-2 px-2 font-bold text-center">狀態</th>
-                <th class="py-2 px-2 font-bold text-center">上場數</th>
-                <th class="py-2 px-2.5 font-bold rounded-tr-lg">已搭檔過的隊友</th>
-              </tr>
-            </thead>
-            <tbody id="player-stats-body" class="divide-y divide-slate-100">
-              <!-- 由 JS 動態渲染 -->
-            </tbody>
-          </table>
+        <!-- 頁籤切換列 -->
+        <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-2xl border border-slate-200 mb-4">
+          <button onclick="switchTab('leaderboard')" id="tab-btn-leaderboard" class="py-2 px-2 rounded-xl text-xs font-black bg-white text-emerald-700 shadow-xs transition">
+            🏆 戰績排行榜
+          </button>
+          <button onclick="switchTab('history')" id="tab-btn-history" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-800 transition">
+            📜 對戰紀錄
+          </button>
+          <button onclick="switchTab('matrix')" id="tab-btn-matrix" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-800 transition">
+            🤝 搭檔矩陣
+          </button>
         </div>
+
+        <!-- 頁籤 1：即時戰績排行榜 -->
+        <div id="tab-content-leaderboard" class="flex-1 flex flex-col">
+          <div class="flex items-center justify-between text-[11px] text-slate-500 mb-2 px-1">
+            <span>點擊球友可開啟個人深度分析</span>
+            <div class="flex items-center gap-1">
+              <span>排序:</span>
+              <button onclick="setSortBy('wins')" id="sort-btn-wins" class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-black">勝場</button>
+              <button onclick="setSortBy('winRate')" id="sort-btn-winRate" class="px-2 py-0.5 rounded hover:bg-slate-100 text-slate-500 font-bold">勝率</button>
+              <button onclick="setSortBy('diff')" id="sort-btn-diff" class="px-2 py-0.5 rounded hover:bg-slate-100 text-slate-500 font-bold">淨勝分</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto flex-1">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 bg-slate-50">
+                  <th class="py-2.5 px-2 font-bold">#</th>
+                  <th class="py-2.5 px-2 font-bold">球友</th>
+                  <th class="py-2.5 px-1.5 font-bold text-center">場</th>
+                  <th class="py-2.5 px-1.5 font-bold text-center text-emerald-700">勝-敗</th>
+                  <th class="py-2.5 px-1.5 font-bold text-center">勝率</th>
+                  <th class="py-2.5 px-2 font-bold text-right">得/失 (淨)</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboard-tbody" class="divide-y divide-slate-100">
+                <!-- 由 JS 動態生成 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 頁籤 2：對戰歷史紀錄 -->
+        <div id="tab-content-history" class="hidden flex-1 flex flex-col">
+          <div id="history-list-container" class="flex-1 overflow-y-auto max-h-[480px] space-y-2.5 pr-1">
+            <!-- 由 JS 動態生成 -->
+          </div>
+        </div>
+
+        <!-- 頁籤 3：搭檔覆蓋率矩陣 -->
+        <div id="tab-content-matrix" class="hidden flex-1 flex flex-col">
+          <div class="text-[11px] text-slate-500 mb-2 flex items-center justify-between">
+            <span>數字為同隊次數（翠綠＝已搭檔過）</span>
+            <span id="matrix-coverage-badge" class="text-emerald-700 font-black">搭檔覆蓋率 0%</span>
+          </div>
+          <div class="overflow-auto flex-1 border border-slate-200 rounded-xl bg-slate-50 p-2">
+            <div id="partner-matrix-container">
+              <!-- 由 JS 動態生成 -->
+            </div>
+          </div>
+        </div>
+
       </div>
-
-      <!-- 場次歷史紀錄 -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex-1 flex flex-col min-h-[220px]">
-        <div class="flex items-center justify-between mb-2.5">
-          <h2 class="font-black text-base text-slate-800">📋 場次對戰紀錄</h2>
-          <span class="text-xs text-slate-400">最新場次在最上方</span>
-        </div>
-        <div id="match-history-list" class="flex-1 overflow-y-auto max-h-[260px] space-y-2 pr-1">
-          <!-- 由 JS 動態渲染 -->
-        </div>
-      </div>
-
     </aside>
+
   </main>
 
+  <!-- ==================== 彈窗 1：個人深度分析 (Player Profile Modal) ==================== -->
+  <div id="modal-player-detail" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+        <div class="flex items-center gap-3">
+          <div id="modal-p-avatar" class="w-12 h-12 rounded-2xl flex items-center justify-center font-black text-xl text-white shadow-md">A</div>
+          <div>
+            <h3 id="modal-p-name" class="text-xl font-black text-slate-900">球友姓名</h3>
+            <p id="modal-p-summary" class="text-xs text-slate-500 mt-0.5">出賽 0 場 ｜ 0 勝 0 敗</p>
+          </div>
+        </div>
+        <button onclick="closePlayerModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">✕</button>
+      </div>
+
+      <!-- 關鍵數據卡 -->
+      <div class="grid grid-cols-4 gap-2 mb-4 text-center">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5">
+          <div class="text-[10px] font-bold text-emerald-700">勝率</div>
+          <div id="modal-p-winrate" class="text-base font-black text-emerald-700 mt-0.5">0%</div>
+        </div>
+        <div class="bg-sky-50 border border-sky-200 rounded-2xl p-2.5">
+          <div class="text-[10px] font-bold text-sky-700">場均得分</div>
+          <div id="modal-p-avgpf" class="text-base font-black text-sky-700 mt-0.5">0.0</div>
+        </div>
+        <div class="bg-orange-50 border border-orange-200 rounded-2xl p-2.5">
+          <div class="text-[10px] font-bold text-orange-700">場均失分</div>
+          <div id="modal-p-avgpa" class="text-base font-black text-orange-700 mt-0.5">0.0</div>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5">
+          <div class="text-[10px] font-bold text-slate-500">淨勝分</div>
+          <div id="modal-p-diff" class="text-base font-black text-slate-800 mt-0.5">0</div>
+        </div>
+      </div>
+
+      <!-- 近期勝敗趨勢 -->
+      <div class="mb-4">
+        <h4 class="text-xs font-black text-slate-700 mb-2">近期出賽勝敗走勢</h4>
+        <div id="modal-p-streak" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- 搭檔過誰 & 組合勝率 -->
+      <div class="mb-4">
+        <h4 class="text-xs font-black text-slate-700 mb-2">🤝 已搭檔過的隊友與戰績</h4>
+        <div id="modal-p-partners" class="space-y-1.5"></div>
+      </div>
+
+      <!-- 尚未搭檔過的球友 -->
+      <div>
+        <h4 class="text-xs font-black text-slate-700 mb-2">✨ 尚未搭檔過的球友</h4>
+        <div id="modal-p-unpaired" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 2：中途增減球友 (Mid-session Roster Modal) ==================== -->
+  <div id="modal-roster-manage" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h3 class="text-lg font-black text-slate-900">👥 中途增減球友</h3>
+        <button onclick="closeRosterModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">✕</button>
+      </div>
+
+      <!-- 新增球友 -->
+      <div class="mb-5">
+        <label class="block text-xs font-bold text-slate-600 mb-1.5">臨時加入新球友（自動排入人數較少的排隊尾端）</label>
+        <div class="flex gap-2">
+          <input id="new-player-name" type="text" placeholder="輸入新球友姓名..." class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-500" />
+          <button onclick="addMidGamePlayer()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-sm transition">
+            + 加入排隊
+          </button>
+        </div>
+      </div>
+
+      <!-- 現有球友列表 -->
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-2">目前場上與排隊名單（場下球友可點擊離開）</label>
+        <div id="midgame-player-list" class="space-y-2 max-h-[260px] overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 3：重新開賽確認 (Reset Confirm Modal) ==================== -->
+  <div id="modal-reset-confirm" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mx-auto mb-3">⚠️</div>
+      <h3 class="text-lg font-black text-slate-900 mb-1">確定要重新開賽嗎？</h3>
+      <p class="text-xs text-slate-500 mb-5">目前的場次紀錄與戰績排行榜將會清空，並回到開賽名單設定精靈。</p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="closeResetModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">取消</button>
+        <button onclick="executeResetApp()" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs transition">確定清空重置</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    // 10 位球友設定與專屬高對比色彩
-    const PLAYER_META = [
-      { id: 'A', color: '#ef4444' }, // 紅
-      { id: 'B', color: '#f97316' }, // 橘
-      { id: 'C', color: '#eab308' }, // 黃琥珀
-      { id: 'D', color: '#10b981' }, // 翠綠
-      { id: 'E', color: '#06b6d4' }, // 青藍
-      { id: 'F', color: '#3b82f6' }, // 寶藍
-      { id: 'G', color: '#6366f1' }, // 靛紫
-      { id: 'H', color: '#a855f7' }, // 紫羅蘭
-      { id: 'I', color: '#ec4899' }, // 桃紅
-      { id: 'J', color: '#64748b' }  // 岩灰
+    // ==================== 常數與調色盤 ====================
+    const STORAGE_KEY = 'pickleball_daylight_manager_v1';
+
+    const AVATAR_COLORS = [
+      '#0284c7', '#ea580c', '#059669', '#7c3aed', '#db2777',
+      '#d97706', '#0891b2', '#4f46e5', '#16a34a', '#e11d48',
+      '#2563eb', '#9333ea', '#0d9488', '#ca8a04', '#dc2626',
+      '#0369a1', '#c2410c', '#15803d', '#6d28d9', '#475569'
     ];
 
-    // 模擬狀態
-    let state = {
-      matchNum: 1,
-      phase: 'PLAYING', // 'PLAYING' (4人場上, 左右各3人) | 'SPLIT_DONE' (0人場上, 左右各5人準備進場)
-      isAnimating: false,
-      slowMode: false,
-      selectedWinner: 'A', // 'A' (左隊勝) 或 'B' (右隊勝)
-      splitFlip: false, // 交錯左右分配開關，讓拆對後左右進入順序更加多樣化
-      courtA: ['A', 'B'], // 左半場 2 人
-      courtB: ['C', 'D'], // 右半場 2 人
-      leftQueue: ['E', 'F', 'G'],  // 左排隊伍 (index 0 為排頭)
-      rightQueue: ['H', 'I', 'J'], // 右排隊伍 (index 0 為排頭)
-      stats: {}, // { A: { games: 1, partners: Set(['B']), opponents: Set(['C','D']) } }
-      history: []
+    const PRESET_CHINESE_NAMES = [
+      '陳阿明', '林小華', '張志豪', '王雅婷', '李冠宇',
+      '黃佳穎', '吳建宏', '劉怡君', '蔡宗翰', '楊詩涵',
+      '許柏翰', '鄭欣怡', '謝承恩', '郭郁婷', '洪宇軒',
+      '曾佩珊', '邱家豪', '廖心怡', '賴俊傑', '周思妤'
+    ];
+
+    // ==================== 應用程式狀態 ====================
+    let appState = {
+      view: 'SETUP',
+      targetScore: 11,
+      matchNumber: 1,
+      splitToggle: false,
+      animSpeed: 'normal', // 'normal' (0.65s) | 'slow' (1.35s)
+      stepStage: 'PLAYING', // 'PLAYING' | 'WAITING_ENTER' (拆對下場後等待排頭進場)
+      players: [],
+      courtA: [],
+      courtB: [],
+      leftQueue: [],
+      rightQueue: [],
+      matches: [],
+      undoStack: [],
+      sortBy: 'wins'
     };
 
-    // 初始化統計與歷史
-    function initState() {
-      state.matchNum = 1;
-      state.phase = 'PLAYING';
-      state.isAnimating = false;
-      state.selectedWinner = 'A';
-      state.splitFlip = false;
-      state.courtA = ['A', 'B'];
-      state.courtB = ['C', 'D'];
-      state.leftQueue = ['E', 'F', 'G'];
-      state.rightQueue = ['H', 'I', 'J'];
-      state.stats = {};
+    let setupDraftNames = Array.from({ length: 10 }, (_, i) => PRESET_CHINESE_NAMES[i]);
 
-      PLAYER_META.forEach(p => {
-        state.stats[p.id] = {
+    // ==================== Toast 訊息提示 ====================
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-700',
+        warning: 'bg-amber-500 text-white border-amber-600',
+        error: 'bg-rose-600 text-white border-rose-700',
+        info: 'bg-slate-800 text-white border-slate-900'
+      };
+      el.className = `px-4 py-2.5 rounded-xl border shadow-lg text-xs font-bold transition-all duration-300 transform translate-y-0 opacity-100 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+
+      setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 2600);
+    }
+
+    // ==================== LocalStorage 存取 ====================
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('無法寫入 localStorage:', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.view === 'DASHBOARD' && Array.isArray(parsed.players) && parsed.players.length >= 6) {
+            appState = parsed;
+            return true;
+          }
+        }
+      } catch (e) {
+        console.warn('讀取存檔失敗:', e);
+      }
+      return false;
+    }
+
+    // ==================== 開賽名單設定精靈 ====================
+    function renderSetupInputs() {
+      const grid = document.getElementById('setup-players-grid');
+      const count = setupDraftNames.length;
+      document.getElementById('setup-count').value = count;
+      grid.innerHTML = '';
+
+      setupDraftNames.forEach((name, idx) => {
+        let roleTag = '';
+        let borderClass = 'border-slate-200 bg-slate-50';
+        if (idx === 0 || idx === 1) {
+          roleTag = '<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-sky-100 text-sky-700">隊伍 A</span>';
+          borderClass = 'border-sky-300 bg-sky-50/50';
+        } else if (idx === 2 || idx === 3) {
+          roleTag = '<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-orange-100 text-orange-700">隊伍 B</span>';
+          borderClass = 'border-orange-300 bg-orange-50/50';
+        } else {
+          const isLeftQ = (idx - 4) % 2 === 0;
+          roleTag = isLeftQ
+            ? '<span class="text-[10px] font-bold text-sky-600">左排等待</span>'
+            : '<span class="text-[10px] font-bold text-orange-600">右排等待</span>';
+        }
+
+        const wrap = document.createElement('div');
+        wrap.className = `border ${borderClass} rounded-xl p-2 flex flex-col gap-1`;
+        wrap.innerHTML = `
+          <div class="flex items-center justify-between px-0.5">
+            <span class="text-[10px] font-black text-slate-400">#${idx + 1}</span>
+            ${roleTag}
+          </div>
+          <input type="text" value="${escapeHtml(name)}" oninput="updateDraftName(${idx}, this.value)"
+            placeholder="球友 ${idx + 1}"
+            class="w-full bg-white border border-slate-200 focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none" />
+        `;
+        grid.appendChild(wrap);
+      });
+    }
+
+    function updateDraftName(idx, val) {
+      setupDraftNames[idx] = val;
+    }
+
+    function changePlayerCount(delta) {
+      const next = Math.min(20, Math.max(6, setupDraftNames.length + delta));
+      setPlayerCount(next);
+    }
+
+    function setPlayerCount(val) {
+      const num = Math.min(20, Math.max(6, parseInt(val, 10) || 10));
+      while (setupDraftNames.length < num) {
+        const nextIdx = setupDraftNames.length;
+        setupDraftNames.push(PRESET_CHINESE_NAMES[nextIdx] || `球友 ${String.fromCharCode(65 + nextIdx)}`);
+      }
+      if (setupDraftNames.length > num) {
+        setupDraftNames = setupDraftNames.slice(0, num);
+      }
+      renderSetupInputs();
+    }
+
+    function selectTargetScore(score) {
+      appState.targetScore = score;
+      document.querySelectorAll('.target-score-btn').forEach(btn => {
+        btn.className = 'target-score-btn h-10 rounded-xl bg-white border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-100 transition';
+      });
+      const activeBtn = document.getElementById(`target-btn-${score}`);
+      if (activeBtn) {
+        activeBtn.className = 'target-score-btn h-10 rounded-xl bg-emerald-600 text-white font-black text-sm shadow-sm transition';
+      }
+    }
+
+    function applyPresetNames() {
+      const shuffled = [...PRESET_CHINESE_NAMES].sort(() => Math.random() - 0.5);
+      setupDraftNames = setupDraftNames.map((_, idx) => shuffled[idx % shuffled.length]);
+      renderSetupInputs();
+      showToast('已一鍵填入範例中文球友名單！', 'success');
+    }
+
+    function toggleBulkPaste() {
+      document.getElementById('bulk-paste-box').classList.toggle('hidden');
+    }
+
+    function parseBulkNames() {
+      const raw = document.getElementById('bulk-paste-input').value;
+      // 逐行與常見分隔符解析，並過濾前方序號（例如 "1.", "2、", "3)", "#4", "(5)"）
+      const lines = raw
+        .split(/[\n,，、\t]+/)
+        .map(item => item.replace(/^[\s#\(（【\[]*\d+[\.\、\)\）】\]\s:-]*/g, '').trim())
+        .filter(Boolean)
+        .slice(0, 20);
+
+      if (lines.length < 6) {
+        showToast('請至少輸入 6 位球友姓名！', 'error');
+        return;
+      }
+      setupDraftNames = lines;
+      renderSetupInputs();
+      toggleBulkPaste();
+      showToast(`已自動解析並匯入 ${lines.length} 位球友名單！`, 'success');
+    }
+
+    function startTournament() {
+      const cleanedNames = setupDraftNames.map((n, i) => (n && n.trim() ? n.trim() : `球友${i + 1}`));
+      const players = cleanedNames.map((name, idx) => ({
+        id: `p_${idx + 1}_${Date.now()}`,
+        name,
+        color: AVATAR_COLORS[idx % AVATAR_COLORS.length],
+        active: true
+      }));
+
+      const courtA = [players[0].id, players[1].id];
+      const courtB = [players[2].id, players[3].id];
+
+      const leftQueue = [];
+      const rightQueue = [];
+      for (let i = 4; i < players.length; i++) {
+        if ((i - 4) % 2 === 0) leftQueue.push(players[i].id);
+        else rightQueue.push(players[i].id);
+      }
+
+      appState = {
+        view: 'DASHBOARD',
+        targetScore: appState.targetScore || 11,
+        matchNumber: 1,
+        splitToggle: false,
+        animSpeed: appState.animSpeed || 'normal',
+        stepStage: 'PLAYING',
+        players,
+        courtA,
+        courtB,
+        leftQueue,
+        rightQueue,
+        matches: [],
+        undoStack: [],
+        sortBy: 'wins'
+      };
+
+      saveState();
+      enterDashboardView();
+      showToast('比賽正式開始！前 4 人已進場，祝打球愉快 🏓', 'success');
+    }
+
+    // ==================== 視圖與動畫速度控制 ====================
+    function enterDashboardView() {
+      document.getElementById('view-setup').classList.add('hidden');
+      document.getElementById('view-dashboard').classList.remove('hidden');
+      document.getElementById('header-actions').classList.remove('hidden');
+      document.getElementById('header-actions').classList.add('flex');
+      document.getElementById('header-target-badge').textContent = `${appState.targetScore} 分制`;
+
+      document.getElementById('score-input-a').value = appState.targetScore;
+      document.getElementById('score-input-b').value = Math.max(0, appState.targetScore - 4);
+
+      applySpeedUI();
+      renderAllDashboard();
+    }
+
+    function setAnimSpeed(mode) {
+      appState.animSpeed = mode;
+      saveState();
+      applySpeedUI();
+      showToast(mode === 'slow' ? '已切換為「慢動作解說 (1.35秒)」' : '已切換為「正常速度 (0.65秒)」', 'info');
+    }
+
+    function applySpeedUI() {
+      const isSlow = appState.animSpeed === 'slow';
+      document.documentElement.style.setProperty('--anim-duration', isSlow ? '1.35s' : '0.65s');
+
+      const normalBtn = document.getElementById('speed-normal-btn');
+      const slowBtn = document.getElementById('speed-slow-btn');
+      if (isSlow) {
+        slowBtn.className = 'px-2.5 py-1 rounded-lg bg-white text-emerald-700 shadow-xs text-[11px] font-black transition';
+        normalBtn.className = 'px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-800 text-[11px] font-bold transition';
+      } else {
+        normalBtn.className = 'px-2.5 py-1 rounded-lg bg-white text-slate-800 shadow-xs text-[11px] font-black transition';
+        slowBtn.className = 'px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-800 text-[11px] font-bold transition';
+      }
+    }
+
+    function getPlayerById(id) {
+      return appState.players.find(p => p.id === id) || { id, name: '未知', color: '#64748b', active: false };
+    }
+
+    function renderAllDashboard() {
+      document.getElementById('live-match-badge').textContent = `第 ${appState.matchNumber} 場`;
+      document.getElementById('btn-undo').disabled = appState.undoStack.length === 0;
+
+      // 更新兩步驟與一鍵按鈕狀態
+      const isWaitingEnter = appState.stepStage === 'WAITING_ENTER';
+      document.getElementById('btn-finish-match').disabled = isWaitingEnter;
+      document.getElementById('btn-step1-split').disabled = isWaitingEnter;
+      document.getElementById('btn-step2-enter').disabled = !isWaitingEnter;
+
+      const stagePill = document.getElementById('stage-status-pill');
+      if (isWaitingEnter) {
+        stagePill.textContent = '步驟 1 完成：請點「2️⃣ 排頭進場」';
+        stagePill.className = 'px-2.5 py-1 rounded-xl bg-amber-100 text-amber-800 text-xs font-black border border-amber-300';
+      } else {
+        stagePill.textContent = '比賽進行中';
+        stagePill.className = 'px-2.5 py-1 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold border border-slate-200';
+      }
+
+      renderCourtAndQueues();
+      renderLeaderboard();
+      renderHistoryList();
+      renderPartnerMatrix();
+    }
+
+    // 渲染球場 4 人與左右排隊區
+    function renderCourtAndQueues() {
+      const statsMap = computePlayerStats();
+
+      // 渲染隊伍 A
+      const teamAContainer = document.getElementById('court-team-a');
+      if (appState.courtA.length === 0) {
+        teamAContainer.innerHTML = `<div class="border-2 border-dashed border-white/60 rounded-xl py-6 text-center text-white/90 text-xs font-bold">等待左排前 2 位進場...</div>`;
+      } else {
+        teamAContainer.innerHTML = appState.courtA.map(pid => createCourtPlayerCard(getPlayerById(pid), statsMap[pid], 'A')).join('');
+      }
+
+      // 渲染隊伍 B
+      const teamBContainer = document.getElementById('court-team-b');
+      if (appState.courtB.length === 0) {
+        teamBContainer.innerHTML = `<div class="border-2 border-dashed border-white/60 rounded-xl py-6 text-center text-white/90 text-xs font-bold">等待右排前 2 位進場...</div>`;
+      } else {
+        teamBContainer.innerHTML = appState.courtB.map(pid => createCourtPlayerCard(getPlayerById(pid), statsMap[pid], 'B')).join('');
+      }
+
+      // 渲染左排隊區
+      const leftQEl = document.getElementById('left-queue-list');
+      leftQEl.innerHTML = appState.leftQueue.map((pid, idx) => createQueuePlayerCard(getPlayerById(pid), statsMap[pid], idx, 'left')).join('');
+
+      // 渲染右排隊區
+      const rightQEl = document.getElementById('right-queue-list');
+      rightQEl.innerHTML = appState.rightQueue.map((pid, idx) => createQueuePlayerCard(getPlayerById(pid), statsMap[pid], idx, 'right')).join('');
+
+      // 場下人數與下場預告
+      const totalWaiting = appState.leftQueue.length + appState.rightQueue.length;
+      document.getElementById('queue-total-badge').textContent = `場下 ${totalWaiting} 人`;
+
+      const nextA1 = appState.leftQueue[0] ? getPlayerById(appState.leftQueue[0]).name : '?';
+      const nextA2 = appState.leftQueue[1] ? getPlayerById(appState.leftQueue[1]).name : '?';
+      const nextB1 = appState.rightQueue[0] ? getPlayerById(appState.rightQueue[0]).name : '?';
+      const nextB2 = appState.rightQueue[1] ? getPlayerById(appState.rightQueue[1]).name : '?';
+      document.getElementById('next-up-preview').innerHTML = `
+        下場組隊預告：<span class="text-sky-700 font-black">${escapeHtml(nextA1)}+${escapeHtml(nextA2)}</span> vs <span class="text-orange-700 font-black">${escapeHtml(nextB1)}+${escapeHtml(nextB2)}</span>
+      `;
+    }
+
+    function createCourtPlayerCard(player, st, side) {
+      const borderStyle = side === 'A' ? 'border-sky-300' : 'border-orange-300';
+      return `
+        <div data-pid="${player.id}" onclick="openPlayerModal('${player.id}')"
+          class="player-card-node cursor-pointer bg-white/95 hover:bg-white border-2 ${borderStyle} rounded-xl p-2 sm:p-2.5 flex items-center justify-between shadow-md">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center font-black text-xs sm:text-sm text-white shrink-0 shadow-xs" style="background-color:${player.color}">
+              ${escapeHtml(player.name.slice(0, 2))}
+            </div>
+            <div class="truncate">
+              <div class="font-black text-xs sm:text-sm text-slate-900 truncate">${escapeHtml(player.name)}</div>
+              <div class="text-[10px] text-slate-500 font-bold">${st.wins}勝 ${st.losses}敗</div>
+            </div>
+          </div>
+          <span class="text-[10px] font-black px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+            ${st.games}場
+          </span>
+        </div>
+      `;
+    }
+
+    function createQueuePlayerCard(player, st, index, side) {
+      const isNextUp = index < 2;
+      const badgeText = isNextUp ? `第 ${index + 1} 順位・即將上場` : `排隊順位 #${index + 1}`;
+      const cardStyle = isNextUp
+        ? 'bg-white border-emerald-400 shadow-sm next-up-pulse'
+        : 'bg-white/80 border-slate-200';
+
+      return `
+        <div data-pid="${player.id}" onclick="openPlayerModal('${player.id}')"
+          class="player-card-node cursor-pointer border ${cardStyle} rounded-xl p-2 flex items-center justify-between hover:border-slate-300">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 rounded-full flex items-center justify-center font-black text-xs text-white shrink-0" style="background-color:${player.color}">
+              ${escapeHtml(player.name.slice(0, 2))}
+            </div>
+            <div class="truncate">
+              <div class="font-bold text-xs text-slate-800 truncate">${escapeHtml(player.name)}</div>
+              <div class="text-[10px] ${isNextUp ? 'text-emerald-600 font-black' : 'text-slate-400'}">${badgeText}</div>
+            </div>
+          </div>
+          <span class="text-[10px] font-bold text-slate-500 shrink-0">${st.games}場</span>
+        </div>
+      `;
+    }
+
+    // ==================== 比分錄入與輪轉引擎 (一鍵 + 兩步驟教學) ====================
+    function adjustScore(team, delta) {
+      const input = document.getElementById(team === 'A' ? 'score-input-a' : 'score-input-b');
+      const current = parseInt(input.value, 10) || 0;
+      input.value = Math.max(0, Math.min(99, current + delta));
+    }
+
+    function quickSetScore(scoreA, scoreB) {
+      document.getElementById('score-input-a').value = scoreA;
+      document.getElementById('score-input-b').value = scoreB;
+    }
+
+    function validateAndRecordMatch() {
+      const scoreA = parseInt(document.getElementById('score-input-a').value, 10);
+      const scoreB = parseInt(document.getElementById('score-input-b').value, 10);
+
+      if (isNaN(scoreA) || isNaN(scoreB) || scoreA < 0 || scoreB < 0) {
+        showToast('請輸入有效的正整數比分！', 'error');
+        return null;
+      }
+      if (scoreA === scoreB) {
+        showToast('匹克球比賽不可為平手，請確認勝敗比分！', 'warning');
+        return null;
+      }
+
+      // 儲存狀態快照以支援 Undo
+      appState.undoStack.push(JSON.parse(JSON.stringify({
+        matchNumber: appState.matchNumber,
+        splitToggle: appState.splitToggle,
+        stepStage: appState.stepStage,
+        courtA: appState.courtA,
+        courtB: appState.courtB,
+        leftQueue: appState.leftQueue,
+        rightQueue: appState.rightQueue,
+        matches: appState.matches
+      })));
+
+      const winner = scoreA > scoreB ? 'A' : 'B';
+      const [a1, a2] = appState.courtA;
+      const [b1, b2] = appState.courtB;
+
+      appState.matches.unshift({
+        matchNo: appState.matchNumber,
+        teamA: [a1, a2],
+        teamB: [b1, b2],
+        scoreA,
+        scoreB,
+        winner,
+        timestamp: new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })
+      });
+
+      const winners = winner === 'A' ? [a1, a2] : [b1, b2];
+      const losers = winner === 'A' ? [b1, b2] : [a1, a2];
+      return { winners, losers };
+    }
+
+    // 步驟 1：拆對下場（場上 4 人拆散並飛向左/右排隊尾端）
+    function step1SplitOut() {
+      if (appState.stepStage !== 'PLAYING') return;
+      const result = validateAndRecordMatch();
+      if (!result) return;
+
+      const firstRects = captureCardPositions();
+      const { winners, losers } = result;
+
+      if (!appState.splitToggle) {
+        appState.leftQueue.push(winners[0], losers[0]);
+        appState.rightQueue.push(winners[1], losers[1]);
+      } else {
+        appState.leftQueue.push(winners[1], losers[1]);
+        appState.rightQueue.push(winners[0], losers[0]);
+      }
+      appState.splitToggle = !appState.splitToggle;
+
+      appState.courtA = [];
+      appState.courtB = [];
+      appState.stepStage = 'WAITING_ENTER';
+
+      saveState();
+      renderAllDashboard();
+      playFlipAnimation(firstRects);
+      showToast('步驟 1 完成：原本搭檔已拆散並排入左右隊尾！請按「2️⃣ 排頭進場」', 'info');
+    }
+
+    // 步驟 2：排頭進場（左排前 2 人進隊伍 A、右排前 2 人進隊伍 B）
+    function step2HeadEnter() {
+      if (appState.stepStage !== 'WAITING_ENTER') return;
+      const firstRects = captureCardPositions();
+
+      appState.courtA = [appState.leftQueue.shift(), appState.leftQueue.shift()];
+      appState.courtB = [appState.rightQueue.shift(), appState.rightQueue.shift()];
+      appState.matchNumber += 1;
+      appState.stepStage = 'PLAYING';
+
+      saveState();
+      renderAllDashboard();
+      playFlipAnimation(firstRects);
+      showToast(`步驟 2 完成：左右排頭已組隊進場，第 ${appState.matchNumber} 場開始！`, 'success');
+    }
+
+    // 一鍵結束本場並執行完整雙排交錯輪轉
+    function completeCurrentMatchOneClick() {
+      if (appState.stepStage !== 'PLAYING') return;
+      const result = validateAndRecordMatch();
+      if (!result) return;
+
+      const firstRects = captureCardPositions();
+      const { winners, losers } = result;
+
+      if (!appState.splitToggle) {
+        appState.leftQueue.push(winners[0], losers[0]);
+        appState.rightQueue.push(winners[1], losers[1]);
+      } else {
+        appState.leftQueue.push(winners[1], losers[1]);
+        appState.rightQueue.push(winners[0], losers[0]);
+      }
+      appState.splitToggle = !appState.splitToggle;
+
+      appState.courtA = [appState.leftQueue.shift(), appState.leftQueue.shift()];
+      appState.courtB = [appState.rightQueue.shift(), appState.rightQueue.shift()];
+      appState.matchNumber += 1;
+      appState.stepStage = 'PLAYING';
+
+      saveState();
+      renderAllDashboard();
+      playFlipAnimation(firstRects);
+
+      const winNames = winners.map(id => getPlayerById(id).name).join(' & ');
+      showToast(`第 ${appState.matchNumber - 1} 場已記錄（${winNames} 勝），已完成雙排交錯輪轉！`, 'success');
+    }
+
+    function captureCardPositions() {
+      const map = {};
+      document.querySelectorAll('[data-pid]').forEach(el => {
+        map[el.getAttribute('data-pid')] = el.getBoundingClientRect();
+      });
+      return map;
+    }
+
+    function playFlipAnimation(firstRects) {
+      const durationMs = appState.animSpeed === 'slow' ? 1350 : 650;
+      document.querySelectorAll('[data-pid]').forEach(el => {
+        const pid = el.getAttribute('data-pid');
+        const first = firstRects[pid];
+        if (!first) return;
+        const last = el.getBoundingClientRect();
+        const dx = first.left - last.left;
+        const dy = first.top - last.top;
+
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+          el.style.transition = 'none';
+          el.style.transform = `translate(${dx}px, ${dy}px) scale(1.04)`;
+          el.style.zIndex = '30';
+
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              el.style.transition = `transform ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+              el.style.transform = '';
+              setTimeout(() => {
+                el.style.zIndex = '';
+              }, durationMs + 20);
+            });
+          });
+        }
+      });
+    }
+
+    function undoLastMatch() {
+      if (appState.undoStack.length === 0) return;
+      const firstRects = captureCardPositions();
+      const prev = appState.undoStack.pop();
+
+      appState.matchNumber = prev.matchNumber;
+      appState.splitToggle = prev.splitToggle;
+      appState.stepStage = prev.stepStage || 'PLAYING';
+      appState.courtA = prev.courtA;
+      appState.courtB = prev.courtB;
+      appState.leftQueue = prev.leftQueue;
+      appState.rightQueue = prev.rightQueue;
+      appState.matches = prev.matches;
+
+      saveState();
+      renderAllDashboard();
+      playFlipAnimation(firstRects);
+      showToast(`已撤銷並還原至第 ${appState.matchNumber} 場狀態`, 'warning');
+    }
+
+    // ==================== 統計運算與多維度排行榜 ====================
+    function computePlayerStats() {
+      const stats = {};
+      appState.players.forEach(p => {
+        stats[p.id] = {
+          id: p.id,
+          name: p.name,
+          color: p.color,
+          active: p.active,
           games: 0,
-          partners: [],
-          opponents: []
+          wins: 0,
+          losses: 0,
+          pf: 0,
+          pa: 0,
+          partners: {},
+          recentResults: []
         };
       });
 
-      // 記錄第 1 場開打數據
-      recordMatchStart(1, ['A', 'B'], ['C', 'D']);
-      state.history = [{
-        match: 1,
-        teamA: ['A', 'B'],
-        teamB: ['C', 'D'],
-        status: '進行中'
-      }];
-    }
+      const chronological = [...appState.matches].reverse();
+      chronological.forEach(m => {
+        const [a1, a2] = m.teamA;
+        const [b1, b2] = m.teamB;
+        const aWon = m.winner === 'A';
 
-    // 記錄一場新比賽的搭檔與出場次數
-    function recordMatchStart(matchNo, teamA, teamB) {
-      const [a1, a2] = teamA;
-      const [b1, b2] = teamB;
+        [a1, a2].forEach((pid, idx) => {
+          const partnerId = idx === 0 ? a2 : a1;
+          const s = stats[pid];
+          if (!s) return;
+          s.games += 1;
+          s.pf += m.scoreA;
+          s.pa += m.scoreB;
+          if (aWon) { s.wins += 1; s.recentResults.push('W'); }
+          else { s.losses += 1; s.recentResults.push('L'); }
 
-      [a1, a2, b1, b2].forEach(id => {
-        state.stats[id].games += 1;
-      });
+          if (!s.partners[partnerId]) s.partners[partnerId] = { games: 0, wins: 0 };
+          s.partners[partnerId].games += 1;
+          if (aWon) s.partners[partnerId].wins += 1;
+        });
 
-      addPartner(a1, a2);
-      addPartner(a2, a1);
-      addPartner(b1, b2);
-      addPartner(b2, b1);
-    }
+        [b1, b2].forEach((pid, idx) => {
+          const partnerId = idx === 0 ? b2 : b1;
+          const s = stats[pid];
+          if (!s) return;
+          s.games += 1;
+          s.pf += m.scoreB;
+          s.pa += m.scoreA;
+          if (!aWon) { s.wins += 1; s.recentResults.push('W'); }
+          else { s.losses += 1; s.recentResults.push('L'); }
 
-    function addPartner(p1, p2) {
-      if (!state.stats[p1].partners.includes(p2)) {
-        state.stats[p1].partners.push(p2);
-      }
-    }
-
-    // 計算每個位置在 #arena-stage 中的百分比座標 (left%, top%)
-    function getSlotCoordinates() {
-      // 球場 4 個站位座標
-      const courtCoords = {
-        A1: { left: 21, top: 18 },
-        A2: { left: 21, top: 36 },
-        B1: { left: 79, top: 18 },
-        B2: { left: 79, top: 36 }
-      };
-
-      // 左右排隊區各 5 個槽位 (正常為 3 人，拆對下場瞬間最多 5 人)
-      // 垂直範圍從 top: 61% 到 92%
-      const leftX = 33;
-      const rightX = 83;
-      const queueTops = [62, 70, 78, 86, 93];
-
-      return { courtCoords, leftX, rightX, queueTops };
-    }
-
-    // 建立 10 顆球員 DOM 元素
-    function createTokens() {
-      const layer = document.getElementById('tokens-layer');
-      layer.innerHTML = '';
-
-      PLAYER_META.forEach(p => {
-        const el = document.createElement('div');
-        el.id = `token-${p.id}`;
-        el.className = 'player-token';
-        el.style.backgroundColor = p.color;
-        el.innerHTML = `
-          <span class="text-lg leading-none">${p.id}</span>
-          <span id="token-games-${p.id}" class="text-[10px] font-bold bg-black/35 px-1.5 rounded-full mt-0.5 leading-tight">1場</span>
-        `;
-        layer.appendChild(el);
-      });
-    }
-
-    // 更新所有球員圓徽位置與樣式
-    function renderTokens() {
-      const { courtCoords, leftX, rightX, queueTops } = getSlotCoordinates();
-
-      PLAYER_META.forEach(p => {
-        const el = document.getElementById(`token-${p.id}`);
-        const gamesBadge = document.getElementById(`token-games-${p.id}`);
-        gamesBadge.textContent = `${state.stats[p.id].games}場`;
-
-        el.classList.toggle('slow-mode', state.slowMode);
-        el.classList.remove('on-court', 'next-up');
-
-        let pos = { left: 50, top: 50 };
-
-        if (state.courtA[0] === p.id) {
-          pos = courtCoords.A1;
-          el.classList.add('on-court');
-        } else if (state.courtA[1] === p.id) {
-          pos = courtCoords.A2;
-          el.classList.add('on-court');
-        } else if (state.courtB[0] === p.id) {
-          pos = courtCoords.B1;
-          el.classList.add('on-court');
-        } else if (state.courtB[1] === p.id) {
-          pos = courtCoords.B2;
-          el.classList.add('on-court');
-        } else {
-          const lIdx = state.leftQueue.indexOf(p.id);
-          if (lIdx !== -1) {
-            pos = { left: leftX, top: queueTops[Math.min(lIdx, queueTops.length - 1)] };
-            if (lIdx < 2) el.classList.add('next-up');
-          } else {
-            const rIdx = state.rightQueue.indexOf(p.id);
-            if (rIdx !== -1) {
-              pos = { left: rightX, top: queueTops[Math.min(rIdx, queueTops.length - 1)] };
-              if (rIdx < 2) el.classList.add('next-up');
-            }
-          }
-        }
-
-        el.style.left = `${pos.left}%`;
-        el.style.top = `${pos.top}%`;
-      });
-    }
-
-    // 繪製飛行路徑提示線 (SVG 虛線箭頭)
-    function drawTrajectories(paths) {
-      const svg = document.getElementById('trajectory-svg');
-      svg.innerHTML = `
-        <defs>
-          <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
-            <polygon points="0 0, 8 3, 0 6" fill="#f59e0b" />
-          </marker>
-        </defs>
-      `;
-
-      paths.forEach(item => {
-        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        line.setAttribute('x1', `${item.from.left}%`);
-        line.setAttribute('y1', `${item.from.top}%`);
-        line.setAttribute('x2', `${item.to.left}%`);
-        line.setAttribute('y2', `${item.to.top}%`);
-        line.setAttribute('stroke', item.color || '#f59e0b');
-        line.setAttribute('stroke-width', '3');
-        line.setAttribute('stroke-dasharray', '6,5');
-        line.setAttribute('marker-end', 'url(#arrowhead)');
-        line.setAttribute('opacity', '0.85');
-        svg.appendChild(line);
-      });
-
-      setTimeout(() => {
-        if (svg) svg.innerHTML = '';
-      }, state.slowMode ? 1600 : 900);
-    }
-
-    // 步驟 1：場上 4 人拆對下場排入左右排尾端
-    function stepSplitToQueues() {
-      if (state.phase !== 'PLAYING' || state.isAnimating) return;
-      state.isAnimating = true;
-      updateButtons();
-
-      const { courtCoords, leftX, rightX, queueTops } = getSlotCoordinates();
-      const [a1, a2] = state.courtA;
-      const [b1, b2] = state.courtB;
-
-      // 更新歷史紀錄中上一場的勝敗結果
-      const lastRecord = state.history[0];
-      if (lastRecord && lastRecord.status === '進行中') {
-        lastRecord.status = state.selectedWinner === 'A' ? '藍隊(左)勝' : '橘隊(右)勝';
-      }
-
-      // 拆對邏輯：
-      // 隊伍 A (a1, a2) 拆成 1 人進左排尾、1 人進右排尾
-      // 隊伍 B (b1, b2) 拆成 1 人進左排尾、1 人進右排尾
-      // 透過 splitFlip 交錯贏家與輸家進入排尾的先後順序，避免固定循環
-      let goLeft = [];
-      let goRight = [];
-
-      if (!state.splitFlip) {
-        if (state.selectedWinner === 'A') {
-          goLeft = [a1, b1];
-          goRight = [a2, b2];
-        } else {
-          goLeft = [b1, a1];
-          goRight = [b2, a2];
-        }
-      } else {
-        if (state.selectedWinner === 'A') {
-          goLeft = [a2, b2];
-          goRight = [a1, b1];
-        } else {
-          goLeft = [b2, a2];
-          goRight = [b1, a1];
-        }
-      }
-      state.splitFlip = !state.splitFlip;
-
-      // 繪製飛行軌跡
-      drawTrajectories([
-        { from: courtCoords.A1, to: { left: goLeft.includes(a1) ? leftX : rightX, top: queueTops[3] }, color: '#0284c7' },
-        { from: courtCoords.A2, to: { left: goLeft.includes(a2) ? leftX : rightX, top: queueTops[3] }, color: '#0284c7' },
-        { from: courtCoords.B1, to: { left: goLeft.includes(b1) ? leftX : rightX, top: queueTops[4] }, color: '#ea580c' },
-        { from: courtCoords.B2, to: { left: goLeft.includes(b2) ? leftX : rightX, top: queueTops[4] }, color: '#ea580c' }
-      ]);
-
-      // 清空場上並加入左右排尾端
-      state.courtA = [];
-      state.courtB = [];
-      state.leftQueue.push(...goLeft);
-      state.rightQueue.push(...goRight);
-      state.phase = 'SPLIT_DONE';
-
-      renderTokens();
-      renderStatsAndHistory();
-
-      // 更新提示文字
-      document.getElementById('badge-phase').textContent = '步驟 1 完成：已拆對排入左右隊尾';
-      document.getElementById('badge-phase').className = 'px-3 py-1 rounded-xl bg-amber-100 text-amber-800 font-bold text-xs';
-      document.getElementById('instruction-text').innerHTML = `
-        <strong>拆對完成！</strong>原搭檔 <strong>${a1}+${a2}</strong> 與 <strong>${b1}+${b2}</strong> 已拆散排入左右排尾端。接下來將由左排頭 <strong>${state.leftQueue[0]}+${state.leftQueue[1]}</strong> 與右排頭 <strong>${state.rightQueue[0]}+${state.rightQueue[1]}</strong> 上場！
-      `;
-
-      const duration = state.slowMode ? 1500 : 750;
-      setTimeout(() => {
-        state.isAnimating = false;
-        updateButtons();
-      }, duration);
-    }
-
-    // 步驟 2：左右排頭各抓 2 人進場開打
-    function stepEnterCourt() {
-      if (state.phase !== 'SPLIT_DONE' || state.isAnimating) return;
-      state.isAnimating = true;
-      updateButtons();
-
-      const { courtCoords, leftX, rightX, queueTops } = getSlotCoordinates();
-
-      // 從左右排頭各取出前 2 人
-      const nextTeamA = [state.leftQueue.shift(), state.leftQueue.shift()];
-      const nextTeamB = [state.rightQueue.shift(), state.rightQueue.shift()];
-
-      // 繪製進場軌跡
-      drawTrajectories([
-        { from: { left: leftX, top: queueTops[0] }, to: courtCoords.A1, color: '#10b981' },
-        { from: { left: leftX, top: queueTops[1] }, to: courtCoords.A2, color: '#10b981' },
-        { from: { left: rightX, top: queueTops[0] }, to: courtCoords.B1, color: '#10b981' },
-        { from: { left: rightX, top: queueTops[1] }, to: courtCoords.B2, color: '#10b981' }
-      ]);
-
-      state.matchNum += 1;
-      state.courtA = nextTeamA;
-      state.courtB = nextTeamB;
-      state.phase = 'PLAYING';
-
-      recordMatchStart(state.matchNum, nextTeamA, nextTeamB);
-      state.history.unshift({
-        match: state.matchNum,
-        teamA: [...nextTeamA],
-        teamB: [...nextTeamB],
-        status: '進行中'
-      });
-
-      renderTokens();
-      renderStatsAndHistory();
-
-      document.getElementById('badge-match').textContent = `第 ${state.matchNum} 場`;
-      document.getElementById('badge-phase').textContent = '比賽進行中（4 人在場上）';
-      document.getElementById('badge-phase').className = 'px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-xs';
-      document.getElementById('matchup-banner').textContent = `隊伍 A (${nextTeamA[0]}+${nextTeamA[1]}) vs 隊伍 B (${nextTeamB[0]}+${nextTeamB[1]})`;
-      document.getElementById('instruction-text').innerHTML = `
-        <strong>第 ${state.matchNum} 場開打！</strong>左排頭 <strong>${nextTeamA[0]}+${nextTeamA[1]}</strong> 組成隊伍 A，右排頭 <strong>${nextTeamB[0]}+${nextTeamB[1]}</strong> 組成隊伍 B，後方等待球友已自動往前遞補。
-      `;
-
-      const duration = state.slowMode ? 1500 : 750;
-      setTimeout(() => {
-        state.isAnimating = false;
-        updateButtons();
-      }, duration);
-    }
-
-    // 一鍵執行完整「模擬下一場」（步驟 1 -> 停頓 -> 步驟 2）
-    function autoNextMatch() {
-      if (state.isAnimating) return;
-
-      if (state.phase === 'SPLIT_DONE') {
-        stepEnterCourt();
-        return;
-      }
-
-      stepSplitToQueues();
-      const waitTime = state.slowMode ? 1750 : 920;
-      setTimeout(() => {
-        if (state.phase === 'SPLIT_DONE' && !state.isAnimating) {
-          stepEnterCourt();
-        }
-      }, waitTime);
-    }
-
-    // 切換勝隊選擇
-    function selectWinner(team) {
-      state.selectedWinner = team;
-      const btnLeft = document.getElementById('btn-win-left');
-      const btnRight = document.getElementById('btn-win-right');
-
-      if (team === 'A') {
-        btnLeft.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-sky-600 text-white shadow-sm transition';
-        btnRight.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-300 hover:bg-slate-100 transition';
-      } else {
-        btnRight.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-orange-500 text-white shadow-sm transition';
-        btnLeft.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-300 hover:bg-slate-100 transition';
-      }
-    }
-
-    // 切換正常 / 慢動作模式
-    function setSpeed(isSlow) {
-      state.slowMode = isSlow;
-      const btnNormal = document.getElementById('btn-speed-normal');
-      const btnSlow = document.getElementById('btn-speed-slow');
-
-      if (isSlow) {
-        btnSlow.className = 'px-3 py-1.5 rounded-lg bg-amber-500 text-white font-bold transition';
-        btnNormal.className = 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition';
-      } else {
-        btnNormal.className = 'px-3 py-1.5 rounded-lg bg-sky-500 text-white font-bold transition';
-        btnSlow.className = 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition';
-      }
-      renderTokens();
-    }
-
-    // 更新按鈕禁用狀態
-    function updateButtons() {
-      const btnStep1 = document.getElementById('btn-step1');
-      const btnStep2 = document.getElementById('btn-step2');
-      const btnAuto = document.getElementById('btn-auto-next');
-
-      btnStep1.disabled = state.isAnimating || state.phase !== 'PLAYING';
-      btnStep2.disabled = state.isAnimating || state.phase !== 'SPLIT_DONE';
-      btnAuto.disabled = state.isAnimating;
-    }
-
-    // 渲染右側統計表格與場次紀錄
-    function renderStatsAndHistory() {
-      const tbody = document.getElementById('player-stats-body');
-      tbody.innerHTML = '';
-
-      // 計算全場不重複搭檔組合總數
-      const uniquePairs = new Set();
-      PLAYER_META.forEach(p => {
-        state.stats[p.id].partners.forEach(partner => {
-          const pairKey = [p.id, partner].sort().join('+');
-          uniquePairs.add(pairKey);
+          if (!s.partners[partnerId]) s.partners[partnerId] = { games: 0, wins: 0 };
+          s.partners[partnerId].games += 1;
+          if (!aWon) s.partners[partnerId].wins += 1;
         });
       });
-      document.getElementById('unique-pairs-badge').textContent = `已產生 ${uniquePairs.size} 組不同搭檔`;
 
-      PLAYER_META.forEach(p => {
-        const st = state.stats[p.id];
-        let statusTag = '';
-        if (state.courtA.includes(p.id) || state.courtB.includes(p.id)) {
-          statusTag = '<span class="px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-800 font-bold text-[11px]">場上對戰</span>';
-        } else if (state.leftQueue.includes(p.id)) {
-          const idx = state.leftQueue.indexOf(p.id) + 1;
-          statusTag = `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[11px]">左排 #${idx}</span>`;
+      Object.values(stats).forEach(s => {
+        s.winRate = s.games > 0 ? Math.round((s.wins / s.games) * 100) : 0;
+        s.diff = s.pf - s.pa;
+      });
+
+      return stats;
+    }
+
+    function setSortBy(criteria) {
+      appState.sortBy = criteria;
+      ['wins', 'winRate', 'diff'].forEach(key => {
+        const btn = document.getElementById(`sort-btn-${key}`);
+        if (key === criteria) {
+          btn.className = 'px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-black';
         } else {
-          const idx = state.rightQueue.indexOf(p.id) + 1;
-          statusTag = `<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 font-bold text-[11px]">右排 #${idx}</span>`;
+          btn.className = 'px-2 py-0.5 rounded hover:bg-slate-100 text-slate-500 font-bold';
         }
+      });
+      renderLeaderboard();
+    }
 
-        const partnerBadges = st.partners.length > 0
-          ? st.partners.map(pid => {
-              const pColor = PLAYER_META.find(m => m.id === pid)?.color || '#64748b';
-              return `<span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-white font-bold text-[10px] mr-1 mb-0.5" style="background-color:${pColor}">${pid}</span>`;
-            }).join('')
-          : '<span class="text-slate-400">尚未上場</span>';
+    function renderLeaderboard() {
+      const statsMap = computePlayerStats();
+      const list = Object.values(statsMap);
+
+      list.sort((a, b) => {
+        if (appState.sortBy === 'wins') {
+          return b.wins - a.wins || b.winRate - a.winRate || b.diff - a.diff;
+        } else if (appState.sortBy === 'winRate') {
+          return b.winRate - a.winRate || b.wins - a.wins || b.diff - a.diff;
+        } else {
+          return b.diff - a.diff || b.wins - a.wins || b.winRate - a.winRate;
+        }
+      });
+
+      const tbody = document.getElementById('leaderboard-tbody');
+      tbody.innerHTML = '';
+
+      list.forEach((s, idx) => {
+        const rankBadge = idx === 0 && s.wins > 0
+          ? '<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-400 text-amber-950 font-black text-[11px] shadow-2xs">1</span>'
+          : idx === 1 && s.wins > 0
+          ? '<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-200 text-slate-800 font-black text-[11px]">2</span>'
+          : idx === 2 && s.wins > 0
+          ? '<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-orange-200 text-orange-900 font-black text-[11px]">3</span>'
+          : `<span class="text-slate-400 font-bold pl-1.5">${idx + 1}</span>`;
+
+        const diffText = s.diff > 0 ? `+${s.diff}` : `${s.diff}`;
+        const diffColor = s.diff > 0 ? 'text-emerald-600' : s.diff < 0 ? 'text-rose-500' : 'text-slate-400';
 
         const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50 transition';
+        tr.onclick = () => openPlayerModal(s.id);
+        tr.className = 'cursor-pointer hover:bg-emerald-50/50 transition';
         tr.innerHTML = `
-          <td class="py-1.5 px-2.5">
-            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-white font-black text-xs shadow-sm" style="background-color:${p.color}">
-              ${p.id}
-            </span>
+          <td class="py-2.5 px-2">${rankBadge}</td>
+          <td class="py-2.5 px-2">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center text-white font-black text-[10px] shrink-0" style="background-color:${s.color}">
+                ${escapeHtml(s.name.slice(0, 2))}
+              </span>
+              <span class="font-bold text-slate-800 truncate max-w-[85px]">${escapeHtml(s.name)}</span>
+              ${!s.active ? '<span class="text-[9px] px-1 rounded bg-slate-100 text-slate-500 border border-slate-200">離場</span>' : ''}
+            </div>
           </td>
-          <td class="py-1.5 px-2 text-center">${statusTag}</td>
-          <td class="py-1.5 px-2 text-center font-black text-slate-700">${st.games} 場</td>
-          <td class="py-1.5 px-2.5">${partnerBadges}</td>
+          <td class="py-2.5 px-1.5 text-center font-bold text-slate-600">${s.games}</td>
+          <td class="py-2.5 px-1.5 text-center font-black">
+            <span class="text-emerald-600">${s.wins}</span>-<span class="text-rose-500">${s.losses}</span>
+          </td>
+          <td class="py-2.5 px-1.5 text-center font-bold text-slate-700">${s.winRate}%</td>
+          <td class="py-2.5 px-2 text-right font-mono text-[11px]">
+            <span class="text-slate-500">${s.pf}/${s.pa}</span>
+            <span class="font-black ml-1 ${diffColor}">(${diffText})</span>
+          </td>
         `;
         tbody.appendChild(tr);
       });
+    }
 
-      // 渲染場次歷史列表
-      const historyList = document.getElementById('match-history-list');
-      historyList.innerHTML = '';
-
-      state.history.forEach(item => {
-        const isCurrent = item.status === '進行中';
-        const div = document.createElement('div');
-        div.className = `p-2.5 rounded-xl border text-xs flex items-center justify-between ${
-          isCurrent ? 'bg-indigo-50/70 border-indigo-200' : 'bg-slate-50 border-slate-200'
-        }`;
-        div.innerHTML = `
-          <div class="flex items-center gap-2">
-            <span class="font-black px-2 py-0.5 rounded-md ${isCurrent ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'}">
-              #${item.match}
-            </span>
-            <span class="font-bold text-slate-800">
-              隊伍 A (${item.teamA.join('+')}) <span class="text-slate-400 mx-1">vs</span> 隊伍 B (${item.teamB.join('+')})
-            </span>
+    function renderHistoryList() {
+      const container = document.getElementById('history-list-container');
+      if (appState.matches.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 text-slate-400 text-xs">
+            尚未有完賽紀錄，打完第 1 場並輸入比分後將顯示於此。
           </div>
-          <span class="font-bold text-[11px] px-2 py-0.5 rounded ${
-            isCurrent ? 'bg-emerald-100 text-emerald-700' : 'bg-white text-slate-500 border border-slate-200'
-          }">
-            ${item.status}
-          </span>
         `;
-        historyList.appendChild(div);
+        return;
+      }
+
+      container.innerHTML = appState.matches.map(m => {
+        const a1 = getPlayerById(m.teamA[0]).name;
+        const a2 = getPlayerById(m.teamA[1]).name;
+        const b1 = getPlayerById(m.teamB[0]).name;
+        const b2 = getPlayerById(m.teamB[1]).name;
+        const aWon = m.winner === 'A';
+
+        return `
+          <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
+            <div class="flex flex-col gap-1 min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700 font-black text-[10px]">第 ${m.matchNo} 場</span>
+                <span class="text-[10px] text-slate-400">${m.timestamp}</span>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
+                <span class="${aWon ? 'text-sky-700 font-black' : 'text-slate-500'}">${escapeHtml(a1)} + ${escapeHtml(a2)}</span>
+                <span class="text-slate-400 font-bold">vs</span>
+                <span class="${!aWon ? 'text-orange-700 font-black' : 'text-slate-500'}">${escapeHtml(b1)} + ${escapeHtml(b2)}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 font-mono font-black text-base shrink-0 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
+              <span class="${aWon ? 'text-sky-600' : 'text-slate-400'}">${m.scoreA}</span>
+              <span class="text-slate-300 text-xs">:</span>
+              <span class="${!aWon ? 'text-orange-600' : 'text-slate-400'}">${m.scoreB}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPartnerMatrix() {
+      const container = document.getElementById('partner-matrix-container');
+      const statsMap = computePlayerStats();
+      const players = appState.players;
+
+      const n = players.length;
+      const totalPossiblePairs = (n * (n - 1)) / 2;
+      const realizedPairs = new Set();
+      players.forEach(p => {
+        Object.keys(statsMap[p.id].partners).forEach(pid => {
+          realizedPairs.add([p.id, pid].sort().join('_'));
+        });
+      });
+      const coverage = totalPossiblePairs > 0 ? Math.round((realizedPairs.size / totalPossiblePairs) * 100) : 0;
+      document.getElementById('matrix-coverage-badge').textContent = `搭檔覆蓋率 ${coverage}% (${realizedPairs.size}/${totalPossiblePairs})`;
+
+      let html = '<table class="border-collapse text-[10px] w-full text-center"><thead><tr><th class="p-1 text-slate-400"></th>';
+      players.forEach(p => {
+        html += `<th class="p-1 font-bold text-slate-600 truncate max-w-[42px]" title="${escapeHtml(p.name)}">${escapeHtml(p.name.slice(0, 3))}</th>`;
+      });
+      html += '</tr></thead><tbody>';
+
+      players.forEach(rowP => {
+        html += `<tr><th class="p-1 text-left font-bold text-slate-600 truncate max-w-[48px]" title="${escapeHtml(rowP.name)}">${escapeHtml(rowP.name.slice(0, 3))}</th>`;
+        players.forEach(colP => {
+          if (rowP.id === colP.id) {
+            html += '<td class="p-1 bg-slate-200/70 text-slate-400 rounded">-</td>';
+          } else {
+            const count = statsMap[rowP.id].partners[colP.id]?.games || 0;
+            const cellClass = count === 0
+              ? 'bg-white text-slate-300'
+              : count === 1
+              ? 'bg-emerald-100 text-emerald-800 font-black'
+              : 'bg-amber-100 text-amber-800 font-black';
+            html += `<td class="p-1 border border-slate-100 ${cellClass}">${count}</td>`;
+          }
+        });
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    function switchTab(tabName) {
+      ['leaderboard', 'history', 'matrix'].forEach(t => {
+        const content = document.getElementById(`tab-content-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          content.classList.remove('hidden');
+          btn.className = 'py-2 px-2 rounded-xl text-xs font-black bg-white text-emerald-700 shadow-xs transition';
+        } else {
+          content.classList.add('hidden');
+          btn.className = 'py-2 px-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-800 transition';
+        }
       });
     }
 
-    // 重置模擬器
-    function resetSimulation() {
-      initState();
-      createTokens();
-      renderTokens();
-      renderStatsAndHistory();
-      updateButtons();
+    // ==================== 個人深度分析彈窗 ====================
+    function openPlayerModal(playerId) {
+      const statsMap = computePlayerStats();
+      const s = statsMap[playerId];
+      if (!s) return;
 
-      document.getElementById('badge-match').textContent = '第 1 場';
-      document.getElementById('badge-phase').textContent = '比賽進行中（4 人在場上）';
-      document.getElementById('badge-phase').className = 'px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-xs';
-      document.getElementById('matchup-banner').textContent = '隊伍 A (A+B) vs 隊伍 B (C+D)';
-      document.getElementById('instruction-text').innerHTML = `
-        已重置回 <strong>第 1 場</strong>！目前 <strong>A + B</strong> 對戰 <strong>C + D</strong>，左右排隊區各有 3 人等待。點擊<strong>「模擬下一場」</strong>開始觀察輪轉動畫。
-      `;
+      const avatar = document.getElementById('modal-p-avatar');
+      avatar.style.backgroundColor = s.color;
+      avatar.textContent = s.name.slice(0, 2);
+
+      document.getElementById('modal-p-name').textContent = s.name;
+      document.getElementById('modal-p-summary').textContent = `出賽 ${s.games} 場 ｜ ${s.wins} 勝 ${s.losses} 敗`;
+      document.getElementById('modal-p-winrate').textContent = `${s.winRate}%`;
+      document.getElementById('modal-p-avgpf').textContent = s.games > 0 ? (s.pf / s.games).toFixed(1) : '0.0';
+      document.getElementById('modal-p-avgpa').textContent = s.games > 0 ? (s.pa / s.games).toFixed(1) : '0.0';
+      document.getElementById('modal-p-diff').textContent = s.diff > 0 ? `+${s.diff}` : `${s.diff}`;
+
+      const streakEl = document.getElementById('modal-p-streak');
+      streakEl.innerHTML = s.recentResults.length > 0
+        ? s.recentResults.map((r, i) => `
+            <span class="px-2 py-1 rounded-lg text-[11px] font-black ${r === 'W' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-600 border border-rose-200'}">
+              #${i + 1} ${r === 'W' ? '勝' : '敗'}
+            </span>
+          `).join('')
+        : '<span class="text-xs text-slate-400">尚無出賽紀錄</span>';
+
+      const partnersEl = document.getElementById('modal-p-partners');
+      const partnerIds = Object.keys(s.partners);
+      if (partnerIds.length === 0) {
+        partnersEl.innerHTML = '<div class="text-xs text-slate-400">尚未與任何隊友完賽</div>';
+      } else {
+        partnersEl.innerHTML = partnerIds.map(pid => {
+          const pInfo = getPlayerById(pid);
+          const rec = s.partners[pid];
+          const rate = Math.round((rec.wins / rec.games) * 100);
+          return `
+            <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+              <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full flex items-center justify-center text-white font-bold text-[10px]" style="background-color:${pInfo.color}">${escapeHtml(pInfo.name.slice(0, 2))}</span>
+                <span class="font-bold text-slate-800">${escapeHtml(pInfo.name)}</span>
+              </div>
+              <div class="text-slate-600 font-bold">
+                同隊 ${rec.games} 場（${rec.wins} 勝 · <span class="text-emerald-600 font-black">${rate}%</span>）
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const unpairedEl = document.getElementById('modal-p-unpaired');
+      const unpaired = appState.players.filter(p => p.id !== playerId && p.active && !partnerIds.includes(p.id));
+      unpairedEl.innerHTML = unpaired.length > 0
+        ? unpaired.map(p => `
+            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">
+              ${escapeHtml(p.name)}
+            </span>
+          `).join('')
+        : '<span class="text-xs text-emerald-600 font-black">🎉 已與所有現役球友皆搭檔過！</span>';
+
+      document.getElementById('modal-player-detail').classList.remove('hidden');
     }
 
-    // 視窗載入後啟動
+    function closePlayerModal() {
+      document.getElementById('modal-player-detail').classList.add('hidden');
+    }
+
+    // ==================== 中途增減球友彈窗 ====================
+    function openRosterModal() {
+      renderMidGamePlayerList();
+      document.getElementById('modal-roster-manage').classList.remove('hidden');
+    }
+
+    function closeRosterModal() {
+      document.getElementById('modal-roster-manage').classList.add('hidden');
+    }
+
+    function addMidGamePlayer() {
+      const input = document.getElementById('new-player-name');
+      const name = input.value.trim();
+      if (!name) {
+        showToast('請輸入新球友姓名！', 'warning');
+        return;
+      }
+      const activeCount = appState.players.filter(p => p.active).length;
+      if (activeCount >= 20) {
+        showToast('現役參賽人數已達上限 20 人！', 'error');
+        return;
+      }
+
+      const newPlayer = {
+        id: `p_${appState.players.length + 1}_${Date.now()}`,
+        name,
+        color: AVATAR_COLORS[appState.players.length % AVATAR_COLORS.length],
+        active: true
+      };
+      appState.players.push(newPlayer);
+
+      if (appState.leftQueue.length <= appState.rightQueue.length) {
+        appState.leftQueue.push(newPlayer.id);
+      } else {
+        appState.rightQueue.push(newPlayer.id);
+      }
+
+      input.value = '';
+      saveState();
+      renderAllDashboard();
+      renderMidGamePlayerList();
+      showToast(`已將「${name}」加入場邊排隊區！`, 'success');
+    }
+
+    function removeMidGamePlayer(pid) {
+      const activeCount = appState.players.filter(p => p.active).length;
+      if (activeCount <= 6) {
+        showToast('至少需保留 6 位現役球友才能維持雙排輪轉！', 'error');
+        return;
+      }
+      if (appState.courtA.includes(pid) || appState.courtB.includes(pid)) {
+        showToast('該球友目前正在場上比賽，請等本場結束下場後再移除！', 'warning');
+        return;
+      }
+
+      appState.leftQueue = appState.leftQueue.filter(id => id !== pid);
+      appState.rightQueue = appState.rightQueue.filter(id => id !== pid);
+      const target = getPlayerById(pid);
+      target.active = false;
+
+      saveState();
+      renderAllDashboard();
+      renderMidGamePlayerList();
+      showToast(`「${target.name}」已退出排隊（歷史戰績仍完整保留）`, 'info');
+    }
+
+    function renderMidGamePlayerList() {
+      const container = document.getElementById('midgame-player-list');
+      const activePlayers = appState.players.filter(p => p.active);
+      container.innerHTML = activePlayers.map(p => {
+        const onCourt = appState.courtA.includes(p.id) || appState.courtB.includes(p.id);
+        const locationLabel = onCourt
+          ? '<span class="text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">場上比賽中</span>'
+          : appState.leftQueue.includes(p.id)
+          ? '<span class="text-[10px] px-2 py-0.5 rounded bg-sky-100 text-sky-700 font-bold">左排等待</span>'
+          : '<span class="text-[10px] px-2 py-0.5 rounded bg-orange-100 text-orange-700 font-bold">右排等待</span>';
+
+        return `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center text-white font-black text-[10px]" style="background-color:${p.color}">${escapeHtml(p.name.slice(0, 2))}</span>
+              <span class="font-bold text-slate-800">${escapeHtml(p.name)}</span>
+              ${locationLabel}
+            </div>
+            ${onCourt
+              ? '<span class="text-[10px] text-slate-400">賽中不可離場</span>'
+              : `<button onclick="removeMidGamePlayer('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 font-bold text-[11px] transition">離開</button>`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== 匯出 LINE 戰報與 CSV ====================
+    function copyLineReport() {
+      const statsMap = computePlayerStats();
+      const sorted = Object.values(statsMap).sort((a, b) => b.wins - a.wins || b.winRate - a.winRate || b.diff - a.diff);
+
+      let lines = [
+        `🏓 匹克球雙排輪轉賽戰報（共 ${appState.matches.length} 場）`,
+        `——————————————`,
+        `🏆 個人戰績排行榜：`
+      ];
+
+      sorted.forEach((s, i) => {
+        const diffStr = s.diff > 0 ? `+${s.diff}` : `${s.diff}`;
+        lines.push(`${i + 1}. ${s.name}｜${s.wins}勝${s.losses}敗 (${s.winRate}%)｜淨勝 ${diffStr}`);
+      });
+
+      if (appState.matches.length > 0) {
+        lines.push(`——————————————`);
+        lines.push(`📋 最近場次紀錄：`);
+        appState.matches.slice(0, 5).forEach(m => {
+          const a = `${getPlayerById(m.teamA[0]).name}+${getPlayerById(m.teamA[1]).name}`;
+          const b = `${getPlayerById(m.teamB[0]).name}+${getPlayerById(m.teamB[1]).name}`;
+          lines.push(`#${m.matchNo} ${a} ${m.scoreA}:${m.scoreB} ${b}`);
+        });
+      }
+
+      const text = lines.join('\n');
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('已複製 LINE 戰績文字報告，可直接貼上群組！', 'success');
+      } catch (e) {
+        showToast('複製失敗，請手動選取複製', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function exportCSV() {
+      const statsMap = computePlayerStats();
+      const sorted = Object.values(statsMap).sort((a, b) => b.wins - a.wins || b.winRate - a.winRate || b.diff - a.diff);
+
+      let csv = '\uFEFF排名,球友姓名,出賽場次,勝場,敗場,勝率(%),總得分,總失分,淨勝分\n';
+      sorted.forEach((s, idx) => {
+        csv += `${idx + 1},"${s.name}",${s.games},${s.wins},${s.losses},${s.winRate},${s.pf},${s.pa},${s.diff}\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `匹克球戰績表_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('已匯出 CSV 戰績表！', 'success');
+    }
+
+    // ==================== 重置確認與工具函式 ====================
+    function confirmResetApp() {
+      document.getElementById('modal-reset-confirm').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('modal-reset-confirm').classList.add('hidden');
+    }
+
+    function executeResetApp() {
+      localStorage.removeItem(STORAGE_KEY);
+      closeResetModal();
+      document.getElementById('view-dashboard').classList.add('hidden');
+      document.getElementById('header-actions').classList.add('hidden');
+      document.getElementById('header-actions').classList.remove('flex');
+      document.getElementById('view-setup').classList.remove('hidden');
+      renderSetupInputs();
+      showToast('已重置賽程，可重新設定參賽名單', 'info');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ==================== 啟動入口 ====================
     window.onload = function () {
-      initState();
-      createTokens();
-      renderTokens();
-      renderStatsAndHistory();
-      updateButtons();
+      if (loadState()) {
+        enterDashboardView();
+      } else {
+        renderSetupInputs();
+      }
     };
   </script>
 </body>
