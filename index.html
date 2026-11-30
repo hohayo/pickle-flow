@@ -108,7 +108,17 @@
     .sb-half:active { background: var(--sb-press); }
     .sb-half-b { border-left: 4px solid var(--sb-divider); }
     .sb-banner { background: var(--sb-banner); color: var(--sb-fg); }
+    /* 版面：按鈕固定貼底，數字吃剩下的空間（高度不夠時縮小數字，不會擠掉按鈕） */
+    .sb { height: 100vh; height: 100dvh; bottom: auto; }
+    .sb-grid { grid-template-rows: minmax(0, 1fr); }
+    .sb-half { min-height: 0; justify-content: flex-start !important; padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+    .sb-score-wrap { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .sb-actions { flex-shrink: 0; }
+    /* vh 在手機上是「網址列收起時」的高度，會比實際可見範圍大；支援 dvh 時改用 dvh */
     .sb-score { font-size: clamp(5rem, min(32vw, 40vh), 22rem); }
+    @supports (height: 1dvh) {
+      .sb-score { font-size: clamp(5rem, min(32vw, 40dvh), 22rem); }
+    }
     @keyframes sbPop {
       0% { transform: scale(1); }
       40% { transform: scale(1.12); }
@@ -121,10 +131,20 @@
 
     /* 手機橫拿：收起名字以外的空間，讓數字更大 */
     @media (orientation: landscape) and (max-height: 500px) {
-      .sb-half { gap: 0.25rem; }
-      .sb-score { font-size: clamp(4rem, min(26vw, 38vh), 22rem); }
-      .sb-plus, .sb-minus { height: 4rem; }
-      .sb-names { font-size: 0.875rem; }
+      /* Tailwind CDN 的樣式較晚載入，這裡用 !important 確保覆寫生效 */
+      .sb-bar { padding-top: 0.25rem !important; padding-bottom: 0.25rem !important; }
+      .sb-half { gap: 0.25rem !important; padding-top: 0.75rem !important; padding-bottom: max(0.5rem, env(safe-area-inset-bottom)) !important; }
+      .sb-team-row { margin-top: 0 !important; }
+      .sb-team-row span:last-child { font-size: 0.875rem !important; }
+      .sb-score { font-size: clamp(2.5rem, min(24vw, 34vh), 22rem); }
+      .sb-plus, .sb-minus { height: 3.25rem !important; }
+      .sb-plus span:first-child { font-size: 1.875rem !important; }
+      .sb-names { font-size: 0.875rem !important; line-height: 1.2 !important; }
+    }
+    @supports (height: 1dvh) {
+      @media (orientation: landscape) and (max-height: 500px) {
+        .sb-score { font-size: clamp(2.5rem, min(24vw, 34dvh), 22rem); }
+      }
     }
   </style>
 </head>
@@ -542,33 +562,35 @@
     </div>
 
     <!-- 雙隊計分區（點擊半場 +1） -->
-    <div class="flex-1 grid grid-cols-2 min-h-0">
+    <div class="sb-grid flex-1 grid grid-cols-2 min-h-0">
       <div onclick="scoreboardPoint('A', 1)" class="sb-half relative flex flex-col items-center justify-center gap-2 cursor-pointer p-3 min-w-0">
         <div class="sb-strip absolute top-0 left-0 right-0 h-3" style="background:#0284c7"></div>
-        <div class="flex items-center gap-2 mt-2">
+        <div class="sb-team-row flex items-center gap-2 mt-2">
           <span class="w-4 h-4 rounded-full" style="background:#0284c7"></span>
           <span class="text-sm sm:text-lg font-black tracking-wider">隊伍 A</span>
         </div>
         <div id="sb-names-a" class="sb-muted sb-names text-sm sm:text-2xl font-bold text-center break-words max-w-full"></div>
-        <div id="sb-score-a" class="sb-score font-black leading-none tabular-nums">0</div>
+        <div class="sb-score-wrap"><div id="sb-score-a" class="sb-score font-black leading-none tabular-nums">0</div></div>
         <!-- 加扣分按鈕列：＋1 為主要（隊色實心大按鈕），−1 為次要（外框小按鈕） -->
         <div class="sb-actions w-full flex items-stretch gap-2 mt-1">
           <button onclick="event.stopPropagation(); scoreboardPoint('A', -1)" aria-label="隊伍 A 扣 1 分" class="sb-btn sb-minus shrink-0 w-14 sm:w-20 rounded-2xl flex flex-col items-center justify-center leading-none active:scale-95">
             <span class="text-2xl font-black">−1</span>
+            <span class="text-[10px] font-bold mt-1">扣分</span>
           </button>
           <button onclick="event.stopPropagation(); scoreboardPoint('A', 1)" aria-label="隊伍 A 加 1 分" class="sb-plus flex-1 min-w-0 rounded-2xl flex flex-col items-center justify-center leading-none text-white active:scale-95" style="background:#0284c7">
             <span class="text-4xl sm:text-5xl font-black">＋1</span>
+            <span class="text-xs font-bold mt-1">得分</span>
           </button>
         </div>
       </div>
       <div onclick="scoreboardPoint('B', 1)" class="sb-half sb-half-b relative flex flex-col items-center justify-center gap-2 cursor-pointer p-3 min-w-0">
         <div class="sb-strip absolute top-0 left-0 right-0 h-3" style="background:#ea580c"></div>
-        <div class="flex items-center gap-2 mt-2">
+        <div class="sb-team-row flex items-center gap-2 mt-2">
           <span class="w-4 h-4 rounded-full" style="background:#ea580c"></span>
           <span class="text-sm sm:text-lg font-black tracking-wider">隊伍 B</span>
         </div>
         <div id="sb-names-b" class="sb-muted sb-names text-sm sm:text-2xl font-bold text-center break-words max-w-full"></div>
-        <div id="sb-score-b" class="sb-score font-black leading-none tabular-nums">0</div>
+        <div class="sb-score-wrap"><div id="sb-score-b" class="sb-score font-black leading-none tabular-nums">0</div></div>
         <!-- 加扣分按鈕列：＋1 為主要（隊色實心大按鈕），−1 為次要（外框小按鈕） -->
         <div class="sb-actions w-full flex items-stretch gap-2 mt-1">
           <button onclick="event.stopPropagation(); scoreboardPoint('B', -1)" aria-label="隊伍 B 扣 1 分" class="sb-btn sb-minus shrink-0 w-14 sm:w-20 rounded-2xl flex flex-col items-center justify-center leading-none active:scale-95">
