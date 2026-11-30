@@ -115,9 +115,10 @@
     .sb-score-wrap { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
     .sb-actions { flex-shrink: 0; }
     /* vh 在手機上是「網址列收起時」的高度，會比實際可見範圍大；支援 dvh 時改用 dvh */
-    .sb-score { font-size: clamp(5rem, min(32vw, 40vh), 22rem); }
+    .sb-half { padding-left: 0.375rem !important; padding-right: 0.375rem !important; }
+    .sb-score { letter-spacing: -0.05em; font-size: clamp(5rem, min(40vw, 46vh), 26rem); }
     @supports (height: 1dvh) {
-      .sb-score { font-size: clamp(5rem, min(32vw, 40dvh), 22rem); }
+      .sb-score { font-size: clamp(5rem, min(40vw, 46dvh), 26rem); }
     }
     @keyframes sbPop {
       0% { transform: scale(1); }
@@ -136,14 +137,14 @@
       .sb-half { gap: 0.25rem !important; padding-top: 0.75rem !important; padding-bottom: max(0.5rem, env(safe-area-inset-bottom)) !important; }
       .sb-team-row { margin-top: 0 !important; }
       .sb-team-row span:last-child { font-size: 0.875rem !important; }
-      .sb-score { font-size: clamp(2.5rem, min(24vw, 34vh), 22rem); }
+      .sb-score { font-size: clamp(2.5rem, min(28vw, 42vh), 26rem); }
       .sb-plus, .sb-minus { height: 3.25rem !important; }
-      .sb-plus span:first-child { font-size: 1.875rem !important; }
+      .sb-plus span:first-child, .sb-minus span:first-child { font-size: 2.25rem !important; }
       .sb-names { font-size: 0.875rem !important; line-height: 1.2 !important; }
     }
     @supports (height: 1dvh) {
       @media (orientation: landscape) and (max-height: 500px) {
-        .sb-score { font-size: clamp(2.5rem, min(24vw, 34dvh), 22rem); }
+        .sb-score { font-size: clamp(2.5rem, min(28vw, 42dvh), 26rem); }
       }
     }
   </style>
@@ -571,15 +572,13 @@
         </div>
         <div id="sb-names-a" class="sb-muted sb-names text-sm sm:text-2xl font-bold text-center break-words max-w-full"></div>
         <div class="sb-score-wrap"><div id="sb-score-a" class="sb-score font-black leading-none tabular-nums">0</div></div>
-        <!-- 加扣分按鈕列：＋1 為主要（隊色實心大按鈕），−1 為次要（外框小按鈕） -->
+        <!-- 加扣分按鈕列：＋ 為主要（隊色實心大按鈕），− 為次要（外框小按鈕） -->
         <div class="sb-actions w-full flex items-stretch gap-2 mt-1">
           <button onclick="event.stopPropagation(); scoreboardPoint('A', -1)" aria-label="隊伍 A 扣 1 分" class="sb-btn sb-minus shrink-0 w-14 sm:w-20 rounded-2xl flex flex-col items-center justify-center leading-none active:scale-95">
-            <span class="text-2xl font-black">−1</span>
-            <span class="text-[10px] font-bold mt-1">扣分</span>
+            <span class="text-4xl font-black">−</span>
           </button>
           <button onclick="event.stopPropagation(); scoreboardPoint('A', 1)" aria-label="隊伍 A 加 1 分" class="sb-plus flex-1 min-w-0 rounded-2xl flex flex-col items-center justify-center leading-none text-white active:scale-95" style="background:#0284c7">
-            <span class="text-4xl sm:text-5xl font-black">＋1</span>
-            <span class="text-xs font-bold mt-1">得分</span>
+            <span class="text-5xl sm:text-6xl font-black">+</span>
           </button>
         </div>
       </div>
@@ -591,15 +590,13 @@
         </div>
         <div id="sb-names-b" class="sb-muted sb-names text-sm sm:text-2xl font-bold text-center break-words max-w-full"></div>
         <div class="sb-score-wrap"><div id="sb-score-b" class="sb-score font-black leading-none tabular-nums">0</div></div>
-        <!-- 加扣分按鈕列：＋1 為主要（隊色實心大按鈕），−1 為次要（外框小按鈕） -->
+        <!-- 加扣分按鈕列：＋ 為主要（隊色實心大按鈕），− 為次要（外框小按鈕） -->
         <div class="sb-actions w-full flex items-stretch gap-2 mt-1">
           <button onclick="event.stopPropagation(); scoreboardPoint('B', -1)" aria-label="隊伍 B 扣 1 分" class="sb-btn sb-minus shrink-0 w-14 sm:w-20 rounded-2xl flex flex-col items-center justify-center leading-none active:scale-95">
-            <span class="text-2xl font-black">−1</span>
-            <span class="text-[10px] font-bold mt-1">扣分</span>
+            <span class="text-4xl font-black">−</span>
           </button>
           <button onclick="event.stopPropagation(); scoreboardPoint('B', 1)" aria-label="隊伍 B 加 1 分" class="sb-plus flex-1 min-w-0 rounded-2xl flex flex-col items-center justify-center leading-none text-white active:scale-95" style="background:#ea580c">
-            <span class="text-4xl sm:text-5xl font-black">＋1</span>
-            <span class="text-xs font-bold mt-1">得分</span>
+            <span class="text-5xl sm:text-6xl font-black">+</span>
           </button>
         </div>
       </div>
@@ -1832,6 +1829,7 @@
       const overlay = document.getElementById('scoreboard-overlay');
       overlay.classList.remove('hidden');
       document.body.style.overflow = 'hidden';
+      fitScoreboardDigits();
       // 盡量進入瀏覽器全螢幕（不支援時忽略）
       try {
         if (overlay.requestFullscreen && !document.fullscreenElement) {
@@ -1852,9 +1850,33 @@
       releaseScoreboardWakeLock();
     }
 
+    // 依實際可用空間算出最大字級：兩隊用同一個大小，數字不會被裁切
+    function fitScoreboardDigits() {
+      if (!isScoreboardOpen()) return;
+      const els = [document.getElementById('sb-score-a'), document.getElementById('sb-score-b')];
+      const PROBE = 100;
+      let size = Infinity;
+      els.forEach(el => {
+        const wrap = el.parentElement;
+        const w = wrap.clientWidth;
+        const h = wrap.clientHeight;
+        if (!w || !h) return;
+        el.style.fontSize = PROBE + 'px';
+        const ratio = el.scrollWidth / PROBE;     // 每 1px 字級佔多少寬度
+        size = Math.min(size, (w * 0.96) / ratio, h * 1.0);
+      });
+      if (!isFinite(size)) { els.forEach(el => { el.style.fontSize = ''; }); return; }
+      els.forEach(el => { el.style.fontSize = Math.floor(size) + 'px'; });
+    }
+
+    window.addEventListener('resize', fitScoreboardDigits);
+    window.addEventListener('orientationchange', () => setTimeout(fitScoreboardDigits, 150));
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', fitScoreboardDigits);
+
     function renderScoreboard(changedTeam) {
       document.getElementById('sb-score-a').textContent = scoreboard.a;
       document.getElementById('sb-score-b').textContent = scoreboard.b;
+      fitScoreboardDigits();
       if (changedTeam) {
         const el = document.getElementById(changedTeam === 'A' ? 'sb-score-a' : 'sb-score-b');
         el.classList.remove('sb-pop');
