@@ -177,6 +177,9 @@
         <button onclick="openRosterModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 transition flex items-center gap-1.5">
           <span>👥</span> 球友增減
         </button>
+        <button id="btn-smart-pairing" onclick="toggleSmartPairing()" class="px-3 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-bold border border-violet-200 transition flex items-center gap-1.5">
+          <span>🧠</span> <span id="smart-pairing-label">智慧配對：關</span>
+        </button>
         <button id="btn-undo" onclick="undoLastMatch()" disabled class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold border border-amber-200 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5">
           <span>↩</span> 撤銷上一場
         </button>
@@ -804,10 +807,11 @@
       matches: [],
       undoStack: [],
       matchStartTime: null,
+      smartPairing: false,
       sortBy: 'wins'
     };
 
-    let setupDraftNames = Array.from({ length: 10 }, (_, i) => PRESET_CHINESE_NAMES[i]);
+    let setupDraftNames = Array.from({ length: 10 }, () => '');
     let setupPairs = []; // 拆對輪轉模式的部分固定搭檔：[[名單索引, 名單索引], ...]
 
     // ==================== Toast 訊息提示 ====================
@@ -1023,7 +1027,7 @@
       if (appState.rotationMode === 'TEAMS' && num % 2 === 1) num = num < 20 ? num + 1 : num - 1;
       while (setupDraftNames.length < num) {
         const nextIdx = setupDraftNames.length;
-        setupDraftNames.push(PRESET_CHINESE_NAMES[nextIdx] || `球友 ${String.fromCharCode(65 + nextIdx)}`);
+        setupDraftNames.push('');
       }
       if (setupDraftNames.length > num) {
         setupDraftNames = setupDraftNames.slice(0, num);
@@ -1179,6 +1183,24 @@
       renderAllDashboard();
     }
 
+    function toggleSmartPairing() {
+      appState.smartPairing = !appState.smartPairing;
+      const label = document.getElementById('smart-pairing-label');
+      const btn = document.getElementById('btn-smart-pairing');
+      if (label) label.textContent = appState.smartPairing ? '智慧配對：開' : '智慧配對：關';
+      if (btn) {
+        btn.className = appState.smartPairing
+          ? 'px-3 py-1.5 rounded-xl bg-violet-600 text-white text-xs font-black border border-violet-600 transition flex items-center gap-1.5'
+          : 'px-3 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-bold border border-violet-200 transition flex items-center gap-1.5';
+      }
+      saveState();
+      showToast(
+        appState.smartPairing
+          ? '🧠 智慧配對已開啟：自動優先選擇尚未搭檔的組合'
+          : '智慧配對已關閉，恢復雙排交錯輪轉',
+        appState.smartPairing ? 'success' : 'info'
+      );
+    }
     function setAnimSpeed(mode) {
       appState.animSpeed = mode;
       saveState();
@@ -1419,6 +1441,12 @@
       return null;
     }
 
+    function partnerCount(a, b) {
+      return appState.matches.filter(m =>
+        (m.teamA.includes(a) && m.teamA.includes(b)) ||
+        (m.teamB.includes(a) && m.teamB.includes(b))
+      ).length;
+    }
     // 從一排隊伍挑出下一組 2 人（純函式，不修改傳入陣列）
     //   1. 排頭有固定搭檔且搭檔也在這排 → 兩人一起
     //   2. 排頭是單人 → 配下一位單人（優先避開上一場的搭檔）；固定搭檔留在原位等下一場
@@ -1518,15 +1546,30 @@
       }
 
       if (!(appState.pairs || []).length) {
-        // 沒有固定搭檔：原本的雙排交錯規則（左排前 2 人 vs 右排前 2 人）
-        const takeTwo = (primary, secondary) => {
-          const team = [];
-          while (team.length < 2 && primary.length) team.push(primary.shift());
-          while (team.length < 2 && secondary.length) team.push(secondary.shift());
-          return team;
-        };
-        appState.courtA = takeTwo(appState.leftQueue, appState.rightQueue);
-        appState.courtB = takeTwo(appState.rightQueue, appState.leftQueue);
+        const L = appState.leftQueue, R = appState.rightQueue;
+        // 取前 4 位（左右交錯）
+        const pool = [];
+        let li = 0, ri = 0;
+        while (pool.length < 4 && (li < L.length || ri < R.length)) {
+          if (li < L.length) pool.push(L[li++]);
+          if (pool.length < 4 && ri < R.length) pool.push(R[ri++]);
+        }
+        const chosen = new Set(pool);
+        appState.leftQueue = L.filter(id => !chosen.has(id));
+        appState.rightQueue = R.filter(id => !chosen.has(id));
+        if (!appState.smartPairing || pool.length < 4) {
+          // 原始規則：左排前 2 vs 右排前 2
+          appState.courtA = [pool[0], pool[2]];
+          appState.courtB = [pool[1], pool[3]];
+        } else {
+          // 智慧配對：在 3 種分法中選搭檔歷史最少的組合
+          const [a, b, c, d] = pool;
+          const options = [[[a,b],[c,d]],[[a,c],[b,d]],[[a,d],[b,c]]];
+          const sc = ([t1,t2]) => [t1,t2].reduce((s,[p,q])=>s+partnerCount(p,q),0);
+          const [tA, tB] = options.reduce((best,o)=>sc(o)<sc(best)?o:best, options[0]);
+          appState.courtA = [...tA];
+          appState.courtB = [...tB];
+        }
         return;
       }
 
@@ -1596,7 +1639,11 @@
         const score = ([t1, t2]) => {
           let x = 0;
           [t1, t2].forEach(([p, q]) => {
-            if (lastPartnerOf(p) === q) x += 10;   // 剛搭檔過
+            if (appState.smartPairing) {
+              x += partnerCount(p, q) * 10;         // 智慧模式：全歷史搭檔次數
+            } else {
+              if (lastPartnerOf(p) === q) x += 10; // 剛搭檔過
+            }
             if (side(p) === side(q)) x += 1;       // 同一排
           });
           return x;
