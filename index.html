@@ -378,7 +378,13 @@
           </div>
 
           <!-- Inline 計分板：兩個並排正方形 -->
-          <div class="flex gap-3 mb-4 select-none">
+          <div class="relative mb-4">
+          <!-- 勝利遮屏 -->
+          <div id="inline-sb-banner" class="hidden absolute inset-0 rounded-2xl z-10 flex flex-col items-center justify-center gap-3 select-none" style="background:rgba(0,0,0,0.88);">
+            <div id="inline-sb-text" class="text-center font-black leading-tight"></div>
+            <button onclick="hideInlineSbBanner()" class="mt-1 px-4 py-2 rounded-xl text-white text-xs font-black transition" style="background:rgba(255,255,255,0.2)">✕ 關閉</button>
+          </div>
+          <div class="flex gap-3 select-none">
             <!-- 隊伍 A 正方形 -->
             <div onclick="adjustScore('A', 1)"
                  class="sb rounded-2xl overflow-hidden flex-1 relative flex flex-col cursor-pointer p-3"
@@ -420,6 +426,7 @@
               </div>
             </div>
           </div>
+          </div><!-- /inline-sb wrapper -->
           <!-- 隱藏輸入（供 JS validateAndRecordMatch 讀值） -->
           <input id="score-input-a" type="number" min="0" max="99" value="0" class="hidden" />
           <input id="score-input-b" type="number" min="0" max="99" value="0" class="hidden" />
@@ -1653,8 +1660,11 @@
     function adjustScore(team, delta) {
       const input = document.getElementById(team === 'A' ? 'score-input-a' : 'score-input-b');
       const current = parseInt(input.value, 10) || 0;
-      input.value = Math.max(0, Math.min(99, current + delta));
+      const next = Math.max(0, Math.min(99, current + delta));
+      if (next === current) return;
+      input.value = next;
       syncInlineScoreboard();
+      checkInlineWin();
     }
 
     function quickSetScore(scoreA, scoreB) {
@@ -1670,6 +1680,25 @@
       const ib = document.getElementById('inline-score-b');
       if (ia) ia.textContent = a;
       if (ib) ib.textContent = b;
+      if (a === 0 && b === 0) hideInlineSbBanner();
+    }
+    function checkInlineWin() {
+      const a = parseInt(document.getElementById('score-input-a').value, 10) || 0;
+      const b = parseInt(document.getElementById('score-input-b').value, 10) || 0;
+      if (!isGameOver(a, b)) return;
+      const winTeam = a > b ? 'A' : 'B';
+      const winColor = winTeam === 'A' ? '#0284c7' : '#ea580c';
+      const banner = document.getElementById('inline-sb-banner');
+      if (!banner || !banner.classList.contains('hidden')) return;
+      document.getElementById('inline-sb-text').innerHTML =
+        `<span style='color:${winColor}; font-size:clamp(1.5rem,6vw,2.5rem)'>🏆 隊伍 ${winTeam} 獲勝</span>`
+        + `<br><span style='color:#fff; font-size:clamp(2.5rem,10vw,4.5rem)' class='tabular-nums'>${a} : ${b}</span>`;
+      banner.classList.remove('hidden');
+      try { if (navigator.vibrate) navigator.vibrate([80,60,80,60,160]); } catch(e) {}
+    }
+    function hideInlineSbBanner() {
+      const banner = document.getElementById('inline-sb-banner');
+      if (banner) banner.classList.add('hidden');
     }
 
     function validateAndRecordMatch() {
