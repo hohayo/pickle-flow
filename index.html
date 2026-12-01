@@ -571,6 +571,13 @@
 
         <!-- 頁籤 2：對戰歷史紀錄 -->
         <div id="tab-content-history" class="hidden flex-1 flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] text-slate-500">共 <span id="history-count">0</span> 場</span>
+            <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+              <button onclick="setHistoryOrder('desc')" id="history-order-desc" class="px-2 py-0.5 rounded-md bg-white text-slate-800 text-[11px] font-black shadow-sm transition">新→舊</button>
+              <button onclick="setHistoryOrder('asc')" id="history-order-asc" class="px-2 py-0.5 rounded-md text-slate-500 text-[11px] font-bold hover:text-slate-800 transition">舊→新</button>
+            </div>
+          </div>
           <div id="history-list-container" class="flex-1 overflow-y-auto max-h-[480px] space-y-2.5 pr-1">
             <!-- 由 JS 動態生成 -->
           </div>
@@ -2071,6 +2078,19 @@
       });
     }
 
+    let historyOrder = 'desc'; // 'desc' 新→舊 | 'asc' 舊→新
+    function setHistoryOrder(order) {
+      historyOrder = order;
+      document.getElementById('history-order-desc').className =
+        order === 'desc'
+          ? 'px-2 py-0.5 rounded-md bg-white text-slate-800 text-[11px] font-black shadow-sm transition'
+          : 'px-2 py-0.5 rounded-md text-slate-500 text-[11px] font-bold hover:text-slate-800 transition';
+      document.getElementById('history-order-asc').className =
+        order === 'asc'
+          ? 'px-2 py-0.5 rounded-md bg-white text-slate-800 text-[11px] font-black shadow-sm transition'
+          : 'px-2 py-0.5 rounded-md text-slate-500 text-[11px] font-bold hover:text-slate-800 transition';
+      renderHistoryList();
+    }
     function renderHistoryList() {
       const container = document.getElementById('history-list-container');
       if (appState.matches.length === 0) {
@@ -2082,7 +2102,10 @@
         return;
       }
 
-      container.innerHTML = appState.matches.map(m => {
+      const countEl = document.getElementById('history-count');
+      if (countEl) countEl.textContent = appState.matches.length;
+      const list = historyOrder === 'asc' ? [...appState.matches].reverse() : appState.matches;
+      container.innerHTML = list.map(m => {
         const a1 = getPlayerById(m.teamA[0]).name;
         const a2 = getPlayerById(m.teamA[1]).name;
         const b1 = getPlayerById(m.teamB[0]).name;
