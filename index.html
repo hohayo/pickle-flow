@@ -280,7 +280,7 @@
 
       <!-- 開始比賽 CTA -->
       <button onclick="startTournament()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black text-base sm:text-lg shadow-lg shadow-emerald-500/25 active:scale-[0.99] transition flex items-center justify-center gap-2">
-        <span>🚀 確認名單並開始比賽</span>
+        <span>🚀 開始比賽</span>
       </button>
     </div>
   </section>
@@ -383,7 +383,7 @@
               <span class="text-[11px] font-black text-sky-600 mb-1.5">隊伍 A 得分</span>
               <div class="flex items-center gap-1.5 w-full justify-center">
                 <button onclick="adjustScore('A', -1)" class="w-9 h-10 sm:w-10 sm:h-11 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-black text-lg active:scale-95 transition shadow-2xs">-</button>
-                <input id="score-input-a" type="number" min="0" max="99" value="11" class="w-14 sm:w-16 h-10 sm:h-11 bg-white border-2 border-sky-400 focus:border-sky-600 rounded-xl text-center font-black text-xl sm:text-2xl text-sky-700 focus:outline-none shadow-2xs" />
+                <input id="score-input-a" type="number" min="0" max="99" value="0" class="w-14 sm:w-16 h-10 sm:h-11 bg-white border-2 border-sky-400 focus:border-sky-600 rounded-xl text-center font-black text-xl sm:text-2xl text-sky-700 focus:outline-none shadow-2xs" />
                 <button onclick="adjustScore('A', 1)" class="w-9 h-10 sm:w-10 sm:h-11 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-black text-lg active:scale-95 transition shadow-sm">+</button>
               </div>
             </div>
@@ -398,7 +398,7 @@
               <span class="text-[11px] font-black text-orange-600 mb-1.5">隊伍 B 得分</span>
               <div class="flex items-center gap-1.5 w-full justify-center">
                 <button onclick="adjustScore('B', -1)" class="w-9 h-10 sm:w-10 sm:h-11 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-black text-lg active:scale-95 transition shadow-2xs">-</button>
-                <input id="score-input-b" type="number" min="0" max="99" value="7" class="w-14 sm:w-16 h-10 sm:h-11 bg-white border-2 border-orange-400 focus:border-orange-600 rounded-xl text-center font-black text-xl sm:text-2xl text-orange-700 focus:outline-none shadow-2xs" />
+                <input id="score-input-b" type="number" min="0" max="99" value="0" class="w-14 sm:w-16 h-10 sm:h-11 bg-white border-2 border-orange-400 focus:border-orange-600 rounded-xl text-center font-black text-xl sm:text-2xl text-orange-700 focus:outline-none shadow-2xs" />
                 <button onclick="adjustScore('B', 1)" class="w-9 h-10 sm:w-10 sm:h-11 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black text-lg active:scale-95 transition shadow-sm">+</button>
               </div>
             </div>
@@ -575,8 +575,8 @@
       <div class="flex items-center gap-1.5 shrink-0">
         <button id="sb-theme-btn" onclick="toggleScoreboardTheme()" class="sb-btn px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold">☀️ 日間</button>
         <button onclick="scoreboardUndoPoint()" class="sb-btn px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold">↩ 撤銷</button>
-        <button onclick="scoreboardReset()" class="sb-btn px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold">0:0</button>
-        <button onclick="closeScoreboard()" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-black">✕ 關閉</button>
+        <button onclick="scoreboardReset()" class="sb-btn px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold">重設</button>
+        <button onclick="closeScoreboard()" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-black">✕</button>
       </div>
     </div>
 
@@ -1131,8 +1131,8 @@
       document.getElementById('header-actions').classList.add('flex');
       document.getElementById('header-target-badge').textContent = `${appState.targetScore} 分制`;
 
-      document.getElementById('score-input-a').value = appState.targetScore;
-      document.getElementById('score-input-b').value = Math.max(0, appState.targetScore - 4);
+      document.getElementById('score-input-a').value = 0;
+      document.getElementById('score-input-b').value = 0;
 
       applySpeedUI();
       renderAllDashboard();
@@ -1721,6 +1721,8 @@
       saveState();
       renderAllDashboard();
       playFlipAnimation(firstRects);
+      document.getElementById('score-input-a').value = 0;
+      document.getElementById('score-input-b').value = 0;
       showToast(`步驟 2 完成：${isTeamsMode() ? '下兩隊' : '左右排頭'}已進場，第 ${appState.matchNumber} 場開始！`, 'success');
     }
 
@@ -1741,6 +1743,8 @@
       saveState();
       renderAllDashboard();
       playFlipAnimation(firstRects);
+      document.getElementById('score-input-a').value = 0;
+      document.getElementById('score-input-b').value = 0;
 
       const winNames = winners.map(id => getPlayerById(id).name).join(' & ');
       showToast(`第 ${appState.matchNumber - 1} 場已記錄（${winNames} 勝），${isTeamsMode() ? '下兩隊已上場' : '已完成雙排交錯輪轉'}！`, 'success');
