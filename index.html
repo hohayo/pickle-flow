@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="author" content="Kyle, Chuang" />
-  <title>匹克球輪轉與競賽管理 App</title>
+  <title>匹克球輪轉競賽管理</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
@@ -158,12 +158,12 @@
   <header class="bg-white/95 backdrop-blur border-b border-[#e2e8f0] sticky top-0 z-40 shadow-sm">
     <div class="w-full px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center font-black text-xl shadow-md shadow-emerald-500/20">
-          🏓
+        <div class="w-10 h-10 rounded-2xl overflow-hidden shadow-md shadow-emerald-500/20 flex-shrink-0" id="header-logo-wrap">
+          <img id="header-logo-img" src="images/monkey_pickle_00001.jpg" alt="匹克球" class="w-full h-full object-cover" />
         </div>
         <div>
           <h1 class="text-2xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900 flex items-center gap-2">
-            匹克球輪轉與競賽管理 App
+            匹克球輪轉競賽管理
             <span id="header-target-badge" class="hidden sm:inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
               11 分制
             </span>
@@ -280,7 +280,7 @@
 
       <!-- 開始比賽 CTA -->
       <button onclick="startTournament()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black text-base sm:text-lg shadow-lg shadow-emerald-500/25 active:scale-[0.99] transition flex items-center justify-center gap-2">
-        <span>🚀 開始比賽</span>
+        <span>開始比賽</span>
       </button>
     </div>
   </section>
@@ -377,50 +377,56 @@
             </div>
           </div>
 
-          <!-- 雙隊比分加減控制器 -->
-          <div class="grid grid-cols-11 items-center gap-2 mb-4">
-            <!-- 隊伍 A 比分 (天藍) -->
-            <div class="col-span-5 flex flex-col items-center">
-              <span class="text-[11px] font-black text-sky-600 mb-1.5">隊伍 A 得分</span>
-              <div class="flex items-center gap-1.5 w-full justify-center">
-                <button onclick="adjustScore('A', -1)" class="w-9 h-10 sm:w-10 sm:h-11 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-black text-lg active:scale-95 transition shadow-2xs">-</button>
-                <input id="score-input-a" type="number" min="0" max="99" value="0" class="w-14 sm:w-16 h-10 sm:h-11 bg-white border-2 border-sky-400 focus:border-sky-600 rounded-xl text-center font-black text-xl sm:text-2xl text-sky-700 focus:outline-none shadow-2xs" />
-                <button onclick="adjustScore('A', 1)" class="w-9 h-10 sm:w-10 sm:h-11 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-black text-lg active:scale-95 transition shadow-sm">+</button>
+          <!-- Inline 計分板（黑底白字，複用 .sb CSS 變數） -->
+          <div class="sb rounded-2xl overflow-hidden grid grid-cols-2 select-none mb-4" style="min-height:170px;">
+            <!-- 隊伍 A -->
+            <div onclick="adjustScore('A', 1)" class="sb-half aspect-square relative flex flex-col items-center justify-center gap-1.5 cursor-pointer px-3 py-2 min-w-0">
+              <div class="absolute top-0 left-0 right-0 h-2" style="background:#0284c7"></div>
+              <div class="flex items-center gap-1.5 mt-1">
+                <span class="w-3 h-3 rounded-full flex-shrink-0" style="background:#0284c7"></span>
+                <span class="font-black text-sm tracking-wider">隊伍 A</span>
+              </div>
+              <div id="inline-score-a" class="font-black leading-none tabular-nums" style="font-size:clamp(2.5rem,10vw,5rem)">0</div>
+              <div class="flex items-stretch gap-1.5 w-full">
+                <button onclick="event.stopPropagation(); adjustScore('A', -1)" class="sb-btn sb-minus w-10 h-9 rounded-xl flex items-center justify-center text-xl font-black active:scale-95 flex-shrink-0">−</button>
+                <button onclick="event.stopPropagation(); adjustScore('A', 1)" class="sb-plus flex-1 h-9 rounded-xl flex items-center justify-center text-2xl font-black text-white active:scale-95" style="background:#0284c7">+</button>
               </div>
             </div>
-
-            <!-- VS 分隔 -->
-            <div class="col-span-1 text-center font-black text-slate-400 text-sm sm:text-base pt-5">
-              VS
-            </div>
-
-            <!-- 隊伍 B 比分 (暖橘) -->
-            <div class="col-span-5 flex flex-col items-center">
-              <span class="text-[11px] font-black text-orange-600 mb-1.5">隊伍 B 得分</span>
-              <div class="flex items-center gap-1.5 w-full justify-center">
-                <button onclick="adjustScore('B', -1)" class="w-9 h-10 sm:w-10 sm:h-11 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-black text-lg active:scale-95 transition shadow-2xs">-</button>
-                <input id="score-input-b" type="number" min="0" max="99" value="0" class="w-14 sm:w-16 h-10 sm:h-11 bg-white border-2 border-orange-400 focus:border-orange-600 rounded-xl text-center font-black text-xl sm:text-2xl text-orange-700 focus:outline-none shadow-2xs" />
-                <button onclick="adjustScore('B', 1)" class="w-9 h-10 sm:w-10 sm:h-11 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black text-lg active:scale-95 transition shadow-sm">+</button>
+            <!-- 隊伍 B -->
+            <div onclick="adjustScore('B', 1)" class="sb-half sb-half-b aspect-square relative flex flex-col items-center justify-center gap-1.5 cursor-pointer px-3 py-2 min-w-0">
+              <div class="absolute top-0 left-0 right-0 h-2" style="background:#ea580c"></div>
+              <div class="flex items-center gap-1.5 mt-1">
+                <span class="w-3 h-3 rounded-full flex-shrink-0" style="background:#ea580c"></span>
+                <span class="font-black text-sm tracking-wider">隊伍 B</span>
+              </div>
+              <div id="inline-score-b" class="font-black leading-none tabular-nums" style="font-size:clamp(2.5rem,10vw,5rem)">0</div>
+              <div class="flex items-stretch gap-1.5 w-full">
+                <button onclick="event.stopPropagation(); adjustScore('B', -1)" class="sb-btn sb-minus w-10 h-9 rounded-xl flex items-center justify-center text-xl font-black active:scale-95 flex-shrink-0">−</button>
+                <button onclick="event.stopPropagation(); adjustScore('B', 1)" class="sb-plus flex-1 h-9 rounded-xl flex items-center justify-center text-2xl font-black text-white active:scale-95" style="background:#ea580c">+</button>
               </div>
             </div>
           </div>
+          <!-- 隱藏輸入（供 JS validateAndRecordMatch 讀值） -->
+          <input id="score-input-a" type="number" min="0" max="99" value="0" class="hidden" />
+          <input id="score-input-b" type="number" min="0" max="99" value="0" class="hidden" />
+        </div>
+      </div>
 
-          <!-- 輪轉控制按鈕區：一鍵自動輪轉 + 兩步驟分步教學 -->
-          <div class="flex flex-col gap-2">
-            <button id="btn-finish-match" onclick="completeCurrentMatchOneClick()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black text-sm sm:text-base shadow-md shadow-emerald-500/20 active:scale-[0.99] transition flex items-center justify-center gap-2">
-              <span>結束本場並執行雙排交錯輪轉</span>
-            </button>
 
-            <!-- 兩步驟分步教學按鈕列 -->
-            <div class="grid grid-cols-2 gap-2 pt-1">
-              <button id="btn-step1-split" onclick="step1SplitOut()" class="py-2.5 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-black text-xs transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed">
-                <span>1️⃣ 拆對下場（飛向隊尾）</span>
-              </button>
-              <button id="btn-step2-enter" onclick="step2HeadEnter()" disabled class="py-2.5 px-3 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 font-black text-xs transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed">
-                <span>2️⃣ 排頭進場（組隊開打）</span>
-              </button>
-            </div>
-          </div>
+      <!-- 輪轉控制按鈕區：一鍵自動輪轉 + 兩步驟分步教學 -->
+      <div class="flex flex-col gap-2">
+        <button id="btn-finish-match" onclick="completeCurrentMatchOneClick()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black text-sm sm:text-base shadow-md shadow-emerald-500/20 active:scale-[0.99] transition flex items-center justify-center gap-2">
+          <span>結束本場並執行雙排交錯輪轉</span>
+        </button>
+
+        <!-- 兩步驟分步教學按鈕列 -->
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="btn-step1-split" onclick="step1SplitOut()" class="py-2.5 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-black text-xs transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed">
+            <span>1️⃣ 拆對下場（飛向隊尾）</span>
+          </button>
+          <button id="btn-step2-enter" onclick="step2HeadEnter()" disabled class="py-2.5 px-3 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 font-black text-xs transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed">
+            <span>2️⃣ 排頭進場（組隊開打）</span>
+          </button>
         </div>
       </div>
 
@@ -561,7 +567,7 @@
 
   <!-- 頁尾：開發作者 -->
   <footer class="w-full px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-400">
-    開發作者：Kyle, Chuang
+    開發作者：Kyle, Chuang | 2026
   </footer>
 
   <!-- ==================== 滿版計分表 (Fullscreen Scoreboard) ==================== -->
@@ -1134,6 +1140,7 @@
 
       document.getElementById('score-input-a').value = 0;
       document.getElementById('score-input-b').value = 0;
+      syncInlineScoreboard();
 
       applySpeedUI();
       renderAllDashboard();
@@ -1633,11 +1640,22 @@
       const input = document.getElementById(team === 'A' ? 'score-input-a' : 'score-input-b');
       const current = parseInt(input.value, 10) || 0;
       input.value = Math.max(0, Math.min(99, current + delta));
+      syncInlineScoreboard();
     }
 
     function quickSetScore(scoreA, scoreB) {
       document.getElementById('score-input-a').value = scoreA;
       document.getElementById('score-input-b').value = scoreB;
+      syncInlineScoreboard();
+    }
+
+    function syncInlineScoreboard() {
+      const a = parseInt(document.getElementById('score-input-a').value, 10) || 0;
+      const b = parseInt(document.getElementById('score-input-b').value, 10) || 0;
+      const ia = document.getElementById('inline-score-a');
+      const ib = document.getElementById('inline-score-b');
+      if (ia) ia.textContent = a;
+      if (ib) ib.textContent = b;
     }
 
     function validateAndRecordMatch() {
@@ -1724,6 +1742,7 @@
       playFlipAnimation(firstRects);
       document.getElementById('score-input-a').value = 0;
       document.getElementById('score-input-b').value = 0;
+      syncInlineScoreboard();
       showToast(`步驟 2 完成：${isTeamsMode() ? '下兩隊' : '左右排頭'}已進場，第 ${appState.matchNumber} 場開始！`, 'success');
     }
 
@@ -1746,6 +1765,7 @@
       playFlipAnimation(firstRects);
       document.getElementById('score-input-a').value = 0;
       document.getElementById('score-input-b').value = 0;
+      syncInlineScoreboard();
 
       const winNames = winners.map(id => getPlayerById(id).name).join(' & ');
       showToast(`第 ${appState.matchNumber - 1} 場已記錄（${winNames} 勝），${isTeamsMode() ? '下兩隊已上場' : '已完成雙排交錯輪轉'}！`, 'success');
@@ -2644,6 +2664,27 @@
         renderSetupInputs();
       }
     };
+
+    // ===== Header logo 輪播 =====
+    (function() {
+      const imgs = [
+        'images/monkey_pickle_00001.jpg',
+        'images/monkey_pickle_00002.jpg',
+        'images/monkey_pickle_00003.jpg',
+        'images/monkey_pickle_00004.jpg'
+      ];
+      let idx = 0;
+      const el = document.getElementById('header-logo-img');
+      setInterval(() => {
+        el.style.opacity = '0';
+        setTimeout(() => {
+          idx = (idx + 1) % imgs.length;
+          el.src = imgs[idx];
+          el.style.opacity = '1';
+        }, 300);
+      }, 2500);
+      el.style.transition = 'opacity 0.3s ease';
+    })();
   </script>
 </body>
 </html>
