@@ -377,32 +377,46 @@
             </div>
           </div>
 
-          <!-- Inline 計分板（黑底白字，複用 .sb CSS 變數） -->
-          <div class="sb rounded-2xl overflow-hidden grid grid-cols-2 select-none mb-4" style="min-height:170px;">
-            <!-- 隊伍 A -->
-            <div onclick="adjustScore('A', 1)" class="sb-half aspect-square relative flex flex-col items-center justify-center gap-1.5 cursor-pointer px-3 py-2 min-w-0">
-              <div class="absolute top-0 left-0 right-0 h-2" style="background:#0284c7"></div>
+          <!-- Inline 計分板：兩個並排正方形 -->
+          <div class="flex gap-3 mb-4 select-none">
+            <!-- 隊伍 A 正方形 -->
+            <div onclick="adjustScore('A', 1)"
+                 class="sb rounded-2xl overflow-hidden flex-1 relative flex flex-col cursor-pointer p-3"
+                 style="height:auto; aspect-ratio:1/1;">
+              <div class="absolute top-0 left-0 right-0 h-2 rounded-t-2xl" style="background:#0284c7"></div>
+              <!-- 隊名：頂部 -->
               <div class="flex items-center gap-1.5 mt-1">
                 <span class="w-3 h-3 rounded-full flex-shrink-0" style="background:#0284c7"></span>
-                <span class="font-black text-sm tracking-wider">隊伍 A</span>
+                <span class="font-black text-sm tracking-wider" style="color:var(--sb-fg)">隊伍 A</span>
               </div>
-              <div id="inline-score-a" class="font-black leading-none tabular-nums" style="font-size:clamp(2.5rem,10vw,5rem)">0</div>
-              <div class="flex items-stretch gap-1.5 w-full">
-                <button onclick="event.stopPropagation(); adjustScore('A', -1)" class="sb-btn sb-minus w-10 h-9 rounded-xl flex items-center justify-center text-xl font-black active:scale-95 flex-shrink-0">−</button>
-                <button onclick="event.stopPropagation(); adjustScore('A', 1)" class="sb-plus flex-1 h-9 rounded-xl flex items-center justify-center text-2xl font-black text-white active:scale-95" style="background:#0284c7">+</button>
+              <!-- 分數：中間放大 -->
+              <div class="flex-1 flex items-center justify-center">
+                <div id="inline-score-a" class="font-black leading-none tabular-nums" style="font-size:clamp(3rem,12vw,6rem); color:var(--sb-fg)">0</div>
+              </div>
+              <!-- ＋－按鈕：左右各一 -->
+              <div class="flex gap-2 w-full">
+                <button onclick="event.stopPropagation(); adjustScore('A', -1)" class="sb-btn sb-minus flex-1 h-10 rounded-xl flex items-center justify-center text-2xl font-black active:scale-95">−</button>
+                <button onclick="event.stopPropagation(); adjustScore('A', 1)" class="sb-plus flex-1 h-10 rounded-xl flex items-center justify-center text-2xl font-black text-white active:scale-95" style="background:#0284c7">+</button>
               </div>
             </div>
-            <!-- 隊伍 B -->
-            <div onclick="adjustScore('B', 1)" class="sb-half sb-half-b aspect-square relative flex flex-col items-center justify-center gap-1.5 cursor-pointer px-3 py-2 min-w-0">
-              <div class="absolute top-0 left-0 right-0 h-2" style="background:#ea580c"></div>
+            <!-- 隊伍 B 正方形 -->
+            <div onclick="adjustScore('B', 1)"
+                 class="sb rounded-2xl overflow-hidden flex-1 relative flex flex-col cursor-pointer p-3"
+                 style="height:auto; aspect-ratio:1/1;">
+              <div class="absolute top-0 left-0 right-0 h-2 rounded-t-2xl" style="background:#ea580c"></div>
+              <!-- 隊名：頂部 -->
               <div class="flex items-center gap-1.5 mt-1">
                 <span class="w-3 h-3 rounded-full flex-shrink-0" style="background:#ea580c"></span>
-                <span class="font-black text-sm tracking-wider">隊伍 B</span>
+                <span class="font-black text-sm tracking-wider" style="color:var(--sb-fg)">隊伍 B</span>
               </div>
-              <div id="inline-score-b" class="font-black leading-none tabular-nums" style="font-size:clamp(2.5rem,10vw,5rem)">0</div>
-              <div class="flex items-stretch gap-1.5 w-full">
-                <button onclick="event.stopPropagation(); adjustScore('B', -1)" class="sb-btn sb-minus w-10 h-9 rounded-xl flex items-center justify-center text-xl font-black active:scale-95 flex-shrink-0">−</button>
-                <button onclick="event.stopPropagation(); adjustScore('B', 1)" class="sb-plus flex-1 h-9 rounded-xl flex items-center justify-center text-2xl font-black text-white active:scale-95" style="background:#ea580c">+</button>
+              <!-- 分數：中間放大 -->
+              <div class="flex-1 flex items-center justify-center">
+                <div id="inline-score-b" class="font-black leading-none tabular-nums" style="font-size:clamp(3rem,12vw,6rem); color:var(--sb-fg)">0</div>
+              </div>
+              <!-- ＋－按鈕：左右各一 -->
+              <div class="flex gap-2 w-full">
+                <button onclick="event.stopPropagation(); adjustScore('B', -1)" class="sb-btn sb-minus flex-1 h-10 rounded-xl flex items-center justify-center text-2xl font-black active:scale-95">−</button>
+                <button onclick="event.stopPropagation(); adjustScore('B', 1)" class="sb-plus flex-1 h-10 rounded-xl flex items-center justify-center text-2xl font-black text-white active:scale-95" style="background:#ea580c">+</button>
               </div>
             </div>
           </div>
