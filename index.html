@@ -254,9 +254,14 @@
       <div class="mb-6">
         <div class="flex flex-wrap items-center justify-between gap-1 mb-3">
           <span id="setup-grid-title" class="text-xs font-black text-slate-700">球友名單編輯（前 4 位自動進入第 1 場開打）</span>
-          <span id="setup-grid-hint" class="text-[11px] font-bold text-slate-500">
-            <span class="text-sky-600">#1~2 隊伍 A</span> ｜ <span class="text-orange-600">#3~4 隊伍 B</span> ｜ #5 起平均進左右排隊
-          </span>
+          <div class="flex items-center gap-2">
+            <span id="setup-grid-hint" class="text-[11px] font-bold text-slate-500">
+              <span class="text-sky-600">#1~2 隊伍 A</span> ｜ <span class="text-orange-600">#3~4 隊伍 B</span> ｜ #5 起平均進左右排隊
+            </span>
+            <button onclick="clearAllPlayerNames()" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-black border border-rose-200 transition">
+              🗑 清空名單
+            </button>
+          </div>
         </div>
         <div id="setup-players-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5">
           <!-- 由 JS 動態生成輸入框 -->
@@ -1038,6 +1043,11 @@
       }
     }
 
+    function clearAllPlayerNames() {
+      setupDraftNames = setupDraftNames.map(() => '');
+      renderSetupInputs();
+      showToast('已清空所有球友名字', 'success');
+    }
     function applyPresetNames() {
       const shuffled = [...PRESET_CHINESE_NAMES].sort(() => Math.random() - 0.5);
       setupDraftNames = setupDraftNames.map((_, idx) => shuffled[idx % shuffled.length]);
