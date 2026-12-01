@@ -360,11 +360,7 @@
 
         <!-- 比分輸入器與快捷比分 -->
         <div class="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 sm:p-4">
-          <!-- 開啟滿版計分表 -->
-          <button id="btn-open-scoreboard" onclick="openScoreboard()" class="w-full mb-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-sm shadow-sm active:scale-[0.99] transition flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
-            <span>計分板</span>
-          </button>
-          <!-- 快捷比分列 -->
+          <!-- 快捷比分列 + 全螢幕計分板 icon -->
           <div class="flex items-center justify-between flex-wrap gap-1.5 mb-3 pb-2.5 border-b border-slate-200/70">
             <span class="text-[11px] font-bold text-slate-500">⚡ 快捷填入比分：</span>
             <div class="flex items-center gap-1.5 flex-wrap">
@@ -373,6 +369,11 @@
               <button onclick="quickSetScore(11, 9)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-[11px] font-black border border-slate-200 shadow-2xs transition">11:9</button>
               <button onclick="quickSetScore(7, 11)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 text-[11px] font-black border border-slate-200 shadow-2xs transition">7:11</button>
               <button onclick="quickSetScore(9, 11)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 text-[11px] font-black border border-slate-200 shadow-2xs transition">9:11</button>
+              <button id="btn-open-scoreboard" onclick="openScoreboard()" title="全螢幕計分板" aria-label="開啟全螢幕計分板" class="w-7 h-7 rounded-lg bg-slate-900 hover:bg-slate-700 text-white flex items-center justify-center transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V5a1 1 0 011-1h3M4 16v3a1 1 0 001 1h3M20 8V5a1 1 0 00-1-1h-3M20 16v3a1 1 0 01-1 1h-3" />
+                </svg>
+              </button>
             </div>
           </div>
 
