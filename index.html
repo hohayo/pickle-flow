@@ -798,6 +798,7 @@
       rightQueue: [],
       matches: [],
       undoStack: [],
+      matchStartTime: null,
       sortBy: 'wins'
     };
 
@@ -1164,6 +1165,7 @@
       syncInlineScoreboard();
 
       applySpeedUI();
+      appState.matchStartTime = Date.now();
       renderAllDashboard();
     }
 
@@ -1496,6 +1498,7 @@
 
     // 排頭進場：設定 courtA / courtB
     function enterNextMatch() {
+      appState.matchStartTime = Date.now();
       if (isTeamsMode()) {
         const a = getPair(appState.teamQueue.shift());
         const b = getPair(appState.teamQueue.shift());
@@ -1740,7 +1743,12 @@
         scoreA,
         scoreB,
         winner,
-        timestamp: new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })
+        timestamp: new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }),
+        startTime: appState.matchStartTime
+          ? new Date(appState.matchStartTime).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+          : null,
+        endTime: new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        durationSec: appState.matchStartTime ? Math.round((Date.now() - appState.matchStartTime) / 1000) : null
       });
 
       const winners = winner === 'A' ? [a1, a2] : [b1, b2];
@@ -2029,7 +2037,8 @@
             <div class="flex flex-col gap-1 min-w-0">
               <div class="flex items-center gap-2">
                 <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700 font-black text-[10px]">第 ${m.matchNo} 場</span>
-                <span class="text-[10px] text-slate-400">${m.timestamp}</span>
+                <span class="text-[10px] text-slate-400">${m.startTime || m.timestamp} → ${m.endTime || ''}</span>
+                ${m.durationSec != null ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 font-black text-[10px]">⏱ ${m.durationSec >= 60 ? Math.floor(m.durationSec/60) + ' 分 ' + (m.durationSec%60) + ' 秒' : m.durationSec + ' 秒'}</span>` : ''}
               </div>
               <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
                 <span class="${aWon ? 'text-sky-700 font-black' : 'text-slate-500'}">${escapeHtml(a1)} + ${escapeHtml(a2)}</span>
