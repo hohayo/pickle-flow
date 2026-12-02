@@ -147,6 +147,19 @@
         .sb-score { font-size: clamp(2.5rem, min(28vw, 42dvh), 26rem); }
       }
     }
+
+    /* ===== 手機版底部導覽：僅手機隱藏 ===== */
+    @media (max-width: 1023px) {
+      .mobile-tab-hidden { display: none !important; }
+      #view-dashboard { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+    }
+    .mnav-btn { color: #94a3b8; }
+    .mnav-btn.active { color: #059669; }
+    .mnav-btn .mnav-dot {
+      display: block; width: 4px; height: 4px; border-radius: 50%;
+      background: transparent; margin: 0 auto; transition: background 0.15s;
+    }
+    .mnav-btn.active .mnav-dot { background: #059669; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-[#f8fafc] text-slate-800 selection:bg-emerald-200 selection:text-emerald-950">
@@ -300,7 +313,7 @@
     <section class="lg:col-span-7 flex flex-col gap-4">
 
       <!-- 球場與即時比分面板 -->
-      <div class="bg-white border border-[#e2e8f0] rounded-3xl p-4 sm:p-5 shadow-md shadow-slate-200/50">
+      <div id="panel-court" class="bg-white border border-[#e2e8f0] rounded-3xl p-4 sm:p-5 shadow-md shadow-slate-200/50">
 
         <!-- 場次標頭與動畫速度控制 -->
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
@@ -460,7 +473,7 @@
       </div>
 
       <!-- 場邊雙排交錯排隊區 (Left Queue & Right Queue) -->
-      <div class="bg-white border border-[#e2e8f0] rounded-3xl p-4 sm:p-5 shadow-md shadow-slate-200/50">
+      <div id="panel-queue" class="bg-white border border-[#e2e8f0] rounded-3xl p-4 sm:p-5 shadow-md shadow-slate-200/50 mobile-tab-hidden">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h3 class="font-black text-sm sm:text-base text-slate-900 flex items-center gap-2">
@@ -509,7 +522,7 @@
     </section>
 
     <!-- 右側區塊：多維度戰績與數據分析儀表板 (佔 5 欄) -->
-    <aside class="lg:col-span-5 flex flex-col gap-4">
+    <aside id="panel-stats" class="lg:col-span-5 flex flex-col gap-4 mobile-tab-hidden">
       <div class="bg-white border border-[#e2e8f0] rounded-3xl p-4 sm:p-5 shadow-md shadow-slate-200/50 flex-1 flex flex-col">
 
         <!-- 儀表板標題與匯出按鈕 -->
@@ -601,6 +614,26 @@
 
   </main>
 
+  <!-- 手機版底部導覽列 -->
+  <nav id="mobile-bottom-nav" class="hidden lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 shadow-lg">
+    <div class="flex items-stretch" style="height:3.5rem; padding-bottom:env(safe-area-inset-bottom);">
+      <button onclick="setMobileTab('court')" id="mnav-court" class="mnav-btn active flex-1 flex flex-col items-center justify-center gap-0.5 transition">
+        <span class="text-xl leading-none">🏓</span>
+        <span class="text-[10px] font-black leading-none mt-0.5">球場</span>
+        <span class="mnav-dot"></span>
+      </button>
+      <button onclick="setMobileTab('queue')" id="mnav-queue" class="mnav-btn flex-1 flex flex-col items-center justify-center gap-0.5 transition">
+        <span class="text-xl leading-none">🔄</span>
+        <span class="text-[10px] font-bold leading-none mt-0.5">排隊</span>
+        <span class="mnav-dot"></span>
+      </button>
+      <button onclick="setMobileTab('stats')" id="mnav-stats" class="mnav-btn flex-1 flex flex-col items-center justify-center gap-0.5 transition">
+        <span class="text-xl leading-none">📊</span>
+        <span class="text-[10px] font-bold leading-none mt-0.5">戰績</span>
+        <span class="mnav-dot"></span>
+      </button>
+    </div>
+  </nav>
   <!-- 頁尾：開發作者 -->
   <footer class="w-full px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-400">
     開發作者：Kyle, Chuang | 2026
@@ -1177,6 +1210,8 @@
     function enterDashboardView() {
       document.getElementById('view-setup').classList.add('hidden');
       document.getElementById('view-dashboard').classList.remove('hidden');
+      document.getElementById('mobile-bottom-nav').classList.remove('hidden');
+      setMobileTab('court');
       document.getElementById('header-actions').classList.remove('hidden');
       document.getElementById('header-actions').classList.add('flex');
       document.getElementById('header-target-badge').textContent = `${appState.targetScore} 分制`;
@@ -1190,6 +1225,26 @@
       renderAllDashboard();
     }
 
+    let _mobileTab = 'court';
+    function setMobileTab(tab) {
+      _mobileTab = tab;
+      const panels = {
+        court: document.getElementById('panel-court'),
+        queue: document.getElementById('panel-queue'),
+        stats: document.getElementById('panel-stats'),
+      };
+      Object.entries(panels).forEach(([key, el]) => {
+        if (!el) return;
+        if (key === tab) el.classList.remove('mobile-tab-hidden');
+        else el.classList.add('mobile-tab-hidden');
+      });
+      ['court', 'queue', 'stats'].forEach(key => {
+        const btn = document.getElementById('mnav-' + key);
+        if (!btn) return;
+        if (key === tab) btn.classList.add('active');
+        else btn.classList.remove('active');
+      });
+    }
     function toggleSmartPairing() {
       appState.smartPairing = !appState.smartPairing;
       const label = document.getElementById('smart-pairing-label');
@@ -2569,6 +2624,7 @@
       localStorage.removeItem(STORAGE_KEY);
       closeResetModal();
       document.getElementById('view-dashboard').classList.add('hidden');
+      document.getElementById('mobile-bottom-nav').classList.add('hidden');
       document.getElementById('header-actions').classList.add('hidden');
       document.getElementById('header-actions').classList.remove('flex');
       document.getElementById('view-setup').classList.remove('hidden');
