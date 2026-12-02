@@ -15,6 +15,10 @@
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif; padding-bottom: env(safe-area-inset-bottom); }
     header { position: sticky; top: 0; z-index: 10; background: var(--card); border-bottom: 1px solid var(--line); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo { width: 56px; height: 56px; border-radius: 16px; overflow: hidden; flex-shrink: 0; box-shadow: 0 4px 10px rgba(5, 150, 105, .25); }
+    .logo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .3s ease; }
+    @media (min-width: 1024px) { .logo { width: 80px; height: 80px; } }
     header h1 { font-size: 17px; margin: 0; font-weight: 900; }
     .status { font-size: 12px; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
@@ -58,7 +62,10 @@
 </head>
 <body>
   <header>
-    <h1>🏓 匹克球即時戰況</h1>
+    <div class="brand">
+      <div class="logo"><img id="logo-img" src="images/monkey_pickle_00001.jpg" alt="匹克球" /></div>
+      <h1>匹克球即時戰況</h1>
+    </div>
     <div class="status"><span id="dot" class="dot"></span><span id="status-text">連線中…</span></div>
   </header>
   <main id="app"><div class="notice">載入中…</div></main>
@@ -161,6 +168,17 @@
       }
       updateStatus();
     }
+
+    // Header logo 輪播（與主持人頁相同）
+    (function () {
+      const imgs = ['images/monkey_pickle_00001.jpg', 'images/monkey_pickle_00002.jpg', 'images/monkey_pickle_00003.jpg', 'images/monkey_pickle_00004.jpg'];
+      const img = document.getElementById('logo-img');
+      let idx = 0;
+      setInterval(() => {
+        img.style.opacity = '0';
+        setTimeout(() => { idx = (idx + 1) % imgs.length; img.src = imgs[idx]; img.style.opacity = '1'; }, 300);
+      }, 2500);
+    })();
 
     if (!/^[0-9a-f]{6,32}$/.test(room)) {
       app.replaceChildren(el('div', { class: 'notice' }, '網址不完整，請重新掃描主持人的 QR Code。'));
