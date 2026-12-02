@@ -230,9 +230,6 @@
           <button data-live-only id="btn-undo" onclick="undoLastMatch()" disabled class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-amber-700 text-xs font-bold border border-amber-300 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5">
             <span>↩</span> 撤銷上一場
           </button>
-          <button id="btn-qr" onclick="openQrPopup()" title="觀戰 QR Code" aria-label="開啟觀戰 QR Code" class="w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition flex items-center justify-center">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h.01M17.5 21H21v-3.5"/></svg>
-          </button>
           <div class="w-px h-6 bg-slate-200 mx-1"></div>
           <div class="relative">
             <button id="btn-more" onclick="toggleMoreMenu(event)" aria-label="更多" class="w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-600 font-black border border-slate-200 transition">⋯</button>
@@ -3312,8 +3309,9 @@
   <style>
     /* Vant TabBar 覆蓋：讓底部 Nav 在手機顯示、桌機隱藏 */
     @media (min-width: 1024px) {
-      /* 桌機：不顯示底部 TabBar 與浮動 QR 按鈕，QR 改由 header 的按鈕開啟（彈窗本身仍由 Vue 控制） */
-      #vant-app .van-tabbar, .qr-float-btn { display: none !important; }
+      /* 桌機：不顯示底部 TabBar；浮動 QR 按鈕保留，沒有 TabBar 所以貼近右下角 */
+      #vant-app .van-tabbar { display: none !important; }
+      .qr-float-btn { bottom: 24px !important; right: 24px !important; } /* 後面的基本樣式會再宣告 bottom，所以用 !important */
     }
     .qr-float-btn {
       position: fixed; bottom: calc(4rem + env(safe-area-inset-bottom) + 16px); right: 16px;
