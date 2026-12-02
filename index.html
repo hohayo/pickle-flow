@@ -236,6 +236,7 @@
             <div id="more-menu" class="hidden absolute right-0 mt-2 w-44 bg-white border border-slate-200 rounded-xl shadow-xl p-1 z-50">
               <button data-live-only onclick="closeMoreMenu(); openEndSessionModal()" class="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100 flex items-center gap-2"><span>🏁</span> 結束賽事</button>
               <button data-ended-only onclick="closeMoreMenu(); resumeSession()" class="hidden w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2"><span>▶</span> 恢復比賽</button>
+              <button onclick="closeMoreMenu(); openHistory()" class="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100 flex items-center gap-2"><span>📚</span> 歷史賽事</button>
               <div class="my-1 border-t border-slate-100"></div>
               <button onclick="closeMoreMenu(); confirmResetApp()" class="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2"><span>↺</span> 重新開賽</button>
             </div>
@@ -276,6 +277,10 @@
         <span class="text-xl">▶</span>
         <span class="flex-1"><span class="block text-sm font-black">恢復比賽</span><span class="block text-[11px] opacity-90">回到進行中，戰績不會清除</span></span>
       </button>
+      <button onclick="closeMenuSheet(); openHistory()" class="mt-2 w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-50 active:bg-slate-100 border border-slate-200 text-left">
+        <span class="text-xl">📚</span>
+        <span class="flex-1"><span class="block text-sm font-black text-slate-800">歷史賽事</span><span class="block text-[11px] text-slate-500">依地點與日期回顧過去的賽事</span></span>
+      </button>
       <div class="my-3 border-t border-dashed border-slate-200"></div>
       <button onclick="closeMenuSheet(); confirmResetApp()" class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-rose-600 active:bg-rose-50 text-left">
         <span class="text-xl">↺</span>
@@ -296,6 +301,9 @@
           <p class="text-xs sm:text-sm text-slate-500 mt-1">設定參賽人數（6～20 人）與球友姓名，前 4 人自動進場，其餘平均分配至左右排隊區。</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openHistory()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200 transition">
+            📚 歷史賽事
+          </button>
           <button onclick="applyPresetNames()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold border border-emerald-200 transition">
             🎲 一鍵填入範例
           </button>
@@ -327,6 +335,15 @@
             <input id="setup-count" type="number" min="6" max="20" value="10" onchange="setPlayerCount(this.value)" class="flex-1 h-10 bg-white border border-slate-200 rounded-xl text-center font-black text-lg text-emerald-600 focus:outline-none focus:border-emerald-500" />
             <button onclick="changePlayerCount(1)" class="w-10 h-10 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-black text-lg shadow-sm transition">+</button>
           </div>
+        </div>
+
+        <!-- 賽事資訊（選填，用於歷史賽事回顧） -->
+        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
+          <label class="block text-xs font-bold text-slate-600 mb-2">賽事資訊（選填）</label>
+          <input id="setup-session-name" type="text" maxlength="40" placeholder="賽事名稱，例如：週三夜打" class="w-full mb-2 bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-500" />
+          <input id="setup-venue" type="text" maxlength="40" list="venue-list" placeholder="📍 地點，例如：大安運動中心" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-500" />
+          <datalist id="venue-list"></datalist>
+          <p class="text-[11px] text-slate-500 mt-2">填寫後，之後可在「歷史賽事」依地點與日期找回這場紀錄。</p>
         </div>
 
         <!-- 目標分數 -->
@@ -882,6 +899,16 @@
   </div>
 
   <!-- ==================== 彈窗 3：重新開賽確認 (Reset Confirm Modal) ==================== -->
+  <!-- 歷史賽事 -->
+  <div id="modal-history" class="hidden fixed inset-0 z-[70] bg-slate-50 flex flex-col">
+    <div class="bg-white border-b border-slate-200 px-3 py-2.5 flex items-center gap-2" style="padding-top:max(0.625rem, env(safe-area-inset-top))">
+      <button id="history-back" onclick="historyBack()" class="hidden w-9 h-9 rounded-xl bg-slate-100 text-slate-700 font-black" aria-label="返回列表">←</button>
+      <h2 id="history-title" class="flex-1 text-base font-black text-slate-900">📚 歷史賽事</h2>
+      <button onclick="closeHistory()" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 font-black" aria-label="關閉">✕</button>
+    </div>
+    <div id="history-body" class="flex-1 overflow-y-auto" style="padding-bottom:env(safe-area-inset-bottom)"></div>
+  </div>
+
   <div id="modal-end-session" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white border border-slate-200 rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center">
       <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl mx-auto mb-3">🏁</div>
@@ -1075,6 +1102,7 @@
 
     // ==================== LocalStorage 存取 ====================
     function saveState() {
+      if (typeof archiveCurrentSession === 'function') archiveCurrentSession();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (e) {
@@ -1116,6 +1144,7 @@
       const teamsMode = appState.rotationMode === 'TEAMS';
       document.getElementById('setup-count').value = count;
       renderWinRuleButtons();
+      if (typeof refreshSetupMeta === 'function') refreshSetupMeta();
       grid.innerHTML = '';
 
       // 輪轉方式按鈕狀態
@@ -1369,6 +1398,7 @@
         active: true
       }));
 
+      const setupMeta = typeof readSetupMeta === 'function' ? readSetupMeta() : { name: '', venue: '' };
       const rotationMode = appState.rotationMode === 'TEAMS' ? 'TEAMS' : 'SPLIT';
       let courtA = [];
       let courtB = [];
@@ -1408,6 +1438,10 @@
         targetScore: appState.targetScore || 11,
         winRule: getWinRule(),
         ended: false,
+        sessionId: randomToken(6),
+        sessionName: setupMeta.name,
+        venue: setupMeta.venue,
+        startedAt: Date.now(),
         rotationMode,
         pairs,
         teamQueue,
@@ -2299,9 +2333,9 @@
     }
 
     // ==================== 統計運算與多維度排行榜 ====================
-    function computePlayerStats() {
+    function computePlayerStats(players = appState.players, matches = appState.matches) {
       const stats = {};
-      appState.players.forEach(p => {
+      players.forEach(p => {
         stats[p.id] = {
           id: p.id,
           name: p.name,
@@ -2317,7 +2351,7 @@
         };
       });
 
-      const chronological = [...appState.matches].reverse();
+      const chronological = [...matches].reverse();
       chronological.forEach(m => {
         const [a1, a2] = m.teamA;
         const [b1, b2] = m.teamB;
@@ -3387,5 +3421,6 @@
       app.mount('#vant-app');
     })();
   </script>
+  <script src="history.js"></script>
 </body>
 </html>
