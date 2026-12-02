@@ -2883,7 +2883,7 @@
   </style>
   <script>
     (function () {
-      const { createApp, ref, computed } = Vue;
+      const { createApp, ref, computed, onMounted } = Vue;
       const app = createApp({
         setup() {
           const inDashboard = ref(false);
@@ -2898,8 +2898,16 @@
             const tabs = ['court', 'queue', 'stats'];
             if (window.setMobileTab) window.setMobileTab(tabs[val]);
           }
+          // onMounted: 若 localStorage 已有 dashboard 狀態，立即顯示
+          onMounted(() => {
+            const dash = document.getElementById('view-dashboard');
+            if (dash && !dash.classList.contains('hidden')) {
+              inDashboard.value = true;
+              showQrBtn.value = true;
+            }
+          });
           // expose to vanilla JS
-          window._vantApp = { 
+          window._vantApp = {
             get inDashboard() { return inDashboard.value; },
             set inDashboard(v) { inDashboard.value = v; },
             get showQrBtn() { return showQrBtn.value; },
@@ -2907,8 +2915,9 @@
           };
           return { inDashboard, showQrBtn, activeTab, qrVisible, qrUrl, onTabChange };
         },
+        // 修正：Vue 3 字串模板不能用 <template> 作為 root，改用 <div>
         template: `
-          <template>
+          <div>
             <!-- 浮動 QR Code 按鈕 -->
             <div v-if="showQrBtn" class="qr-float-btn" @click="qrVisible = true">
               <van-icon name="qr" />
@@ -2929,12 +2938,13 @@
               safe-area-inset-bottom
               active-color="#059669"
               inactive-color="#94a3b8"
+              z-index="35"
             >
               <van-tabbar-item icon="apps-o">球場</van-tabbar-item>
               <van-tabbar-item icon="friends-o">排隊</van-tabbar-item>
               <van-tabbar-item icon="bar-chart-o">戰績</van-tabbar-item>
             </van-tabbar>
-          </template>
+          </div>
         `
       });
       app.use(vant);
