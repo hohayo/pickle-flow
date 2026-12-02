@@ -3073,6 +3073,12 @@
     .qr-float-btn:active { transform: scale(0.93); }
     .qr-popup-inner { padding: 24px; text-align: center; min-width: 220px; }
     .qr-popup-inner img { width: 180px; height: 180px; border-radius: 8px; }
+    .qr-popup-inner { max-width: 86vw; }
+    #toast-container { z-index: 3000 !important; } /* 蓋過 Vant 彈窗，讓「已複製」提示看得到 */
+    .qr-link-row { display: flex; gap: 6px; margin-top: 10px; width: 260px; max-width: 100%; margin-left: auto; margin-right: auto; }
+    .qr-link-input { flex: 1; min-width: 0; font-size: 12px; color: #334155; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 8px; padding: 7px 8px; }
+    .qr-copy-btn { flex-shrink: 0; padding: 0 14px; border-radius: 8px; background: #059669; color: #fff; font-size: 12px; font-weight: 800; border: 0; cursor: pointer; }
+    .qr-copy-btn:active { background: #047857; }
     .qr-popup-inner p { margin-top: 12px; font-size: 13px; color: #64748b; font-weight: 600; }
     /* 覆蓋 Vant tabbar active 顏色為 emerald */
     .van-tabbar-item--active { color: #059669 !important; }
@@ -3087,11 +3093,31 @@
           const showQrBtn = ref(false);
           const activeTab = ref(0);
           const qrVisible = ref(false);
-          const qrUrl = computed(() => {
+          const watchUrl = computed(() => {
             void qrVisible.value; // 每次開啟都重新取得網址
-            return 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' +
-              encodeURIComponent(window.getWatchUrl ? window.getWatchUrl() : location.href);
+            return window.getWatchUrl ? window.getWatchUrl() : location.href;
           });
+          const qrUrl = computed(() =>
+            'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(watchUrl.value)
+          );
+          async function copyWatchUrl() {
+            const text = watchUrl.value;
+            let ok = false;
+            try {
+              await navigator.clipboard.writeText(text);
+              ok = true;
+            } catch (e) {
+              // 非 https 或權限被擋時的備援做法
+              const ta = document.createElement('textarea');
+              ta.value = text;
+              ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+              document.body.appendChild(ta);
+              ta.select();
+              try { ok = document.execCommand('copy'); } catch (e2) {}
+              ta.remove();
+            }
+            window.showToast(ok ? '已複製觀戰連結' : '複製失敗，請長按連結手動複製', ok ? 'success' : 'warning');
+          }
           function onTabChange(val) {
             const tabs = ['court', 'queue', 'stats'];
             if (window.setMobileTab) window.setMobileTab(tabs[val]);
@@ -3111,7 +3137,7 @@
             get showQrBtn() { return showQrBtn.value; },
             set showQrBtn(v) { showQrBtn.value = v; },
           };
-          return { inDashboard, showQrBtn, activeTab, qrVisible, qrUrl, onTabChange };
+          return { inDashboard, showQrBtn, activeTab, qrVisible, qrUrl, watchUrl, copyWatchUrl, onTabChange };
         },
         // 修正：Vue 3 字串模板不能用 <template> 作為 root，改用 <div>
         template: `
@@ -3125,6 +3151,10 @@
               <div class="qr-popup-inner">
                 <img :src="qrUrl" alt="QR Code" />
                 <p>掃描即時觀看比分與戰績</p>
+                <div class="qr-link-row">
+                  <input class="qr-link-input" :value="watchUrl" readonly @focus="$event.target.select()" />
+                  <button class="qr-copy-btn" @click="copyWatchUrl">複製</button>
+                </div>
               </div>
             </van-popup>
             <!-- 底部 TabBar -->
