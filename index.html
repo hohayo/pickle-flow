@@ -584,6 +584,11 @@
             <span>2️⃣ 排頭進場（組隊開打）</span>
           </button>
         </div>
+
+        <!-- 結束賽事：淡色 danger 樣式，點了會先跳出確認視窗，避免誤按 -->
+        <button id="btn-end-session" data-live-only onclick="openEndSessionModal()" class="mt-3 w-full py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-black text-xs transition flex items-center justify-center gap-1.5 active:scale-[0.99]">
+          <span>🏁 結束賽事</span>
+        </button>
       </div>
 
       <!-- 場邊雙排交錯排隊區 (Left Queue & Right Queue) -->
@@ -911,13 +916,13 @@
 
   <div id="modal-end-session" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white border border-slate-200 rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center">
-      <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl mx-auto mb-3">🏁</div>
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mx-auto mb-3">🏁</div>
       <h3 class="text-lg font-black text-slate-900 mb-1">結束所有賽事？</h3>
       <p class="text-xs text-slate-500 mb-3">結束後會鎖定比賽並顯示最終戰績，戰績不會清除，之後仍可「恢復比賽」。</p>
       <p id="end-session-warning" class="hidden text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3"></p>
       <div class="grid grid-cols-2 gap-2.5 mt-2">
         <button onclick="closeEndSessionModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">回去比賽</button>
-        <button onclick="executeEndSession()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs transition">確定結束</button>
+        <button onclick="executeEndSession()" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs transition">確定結束</button>
       </div>
     </div>
   </div>
