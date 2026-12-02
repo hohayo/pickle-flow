@@ -922,6 +922,95 @@
       return el;
     }
 
+    // ==================== 即時觀戰：把戰況推送到 Supabase ====================
+    const LIVE_URL = 'https://gpfvdrkfktcieswnlcok.supabase.co';
+    const LIVE_KEY = 'sb_publishable_mwLNIx-Rs7Q7fDJXBZLCIw_6FLesH-i';
+    const LIVE_ROOM_KEY = 'pickleball_live_room_v1';
+
+    function randomToken(bytes) {
+      const arr = new Uint8Array(bytes);
+      crypto.getRandomValues(arr);
+      return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    // 房號與主持人金鑰存在這支手機，重新開賽也沿用，所以印出來的 QR Code 一直有效
+    function getLiveRoom() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(LIVE_ROOM_KEY) || 'null');
+        if (saved && saved.id && saved.key) return saved;
+        const room = { id: randomToken(5), key: randomToken(16) };
+        localStorage.setItem(LIVE_ROOM_KEY, JSON.stringify(room));
+        return room;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function getWatchUrl() {
+      const room = getLiveRoom();
+      if (!room) return location.href;
+      return new URL('watch.html?room=' + room.id, location.href).href;
+    }
+
+    function buildLiveView() {
+      if (appState.view !== 'DASHBOARD') return { v: 1, status: 'setup' };
+      const nameOf = id => getPlayerById(id).name;
+      const names = ids => (ids || []).map(nameOf);
+      const sbOpen = typeof isScoreboardOpen === 'function' && isScoreboardOpen();
+      const scoreA = sbOpen ? scoreboard.a : (parseInt(document.getElementById('score-input-a').value, 10) || 0);
+      const scoreB = sbOpen ? scoreboard.b : (parseInt(document.getElementById('score-input-b').value, 10) || 0);
+      const stats = Object.values(computePlayerStats())
+        .filter(p => p.active || p.games > 0)
+        .sort((x, y) => y.wins - x.wins || y.diff - x.diff || y.winRate - x.winRate);
+      const teams = isTeamsMode();
+      const queueNames = ids => ids.map(id => {
+        if (!teams) return nameOf(id);
+        const pr = getPair(id);
+        return pr ? pr.members.map(nameOf).join(' & ') : nameOf(id);
+      });
+      return {
+        v: 1,
+        status: 'live',
+        target: appState.targetScore,
+        matchNumber: appState.matchNumber,
+        waiting: appState.stepStage === 'WAITING_ENTER',
+        teams,
+        score: { a: scoreA, b: scoreB },
+        court: { a: names(appState.courtA), b: names(appState.courtB) },
+        left: queueNames(teams ? (appState.teamQueue || []) : appState.leftQueue),
+        right: teams ? [] : queueNames(appState.rightQueue),
+        standings: stats.map(p => ({ name: p.name, color: p.color, games: p.games, wins: p.wins, losses: p.losses, winRate: p.winRate, diff: p.diff })),
+        recent: appState.matches.slice(0, 10).map(m => ({
+          no: m.matchNo, a: names(m.teamA), b: names(m.teamB),
+          sa: m.scoreA, sb: m.scoreB, w: m.winner, t: m.timestamp
+        }))
+      };
+    }
+
+    let _livePublishTimer = null;
+    let _liveLastJson = '';
+    function publishLive() {
+      clearTimeout(_livePublishTimer);
+      _livePublishTimer = setTimeout(async () => {
+        const room = getLiveRoom();
+        if (!room) return;
+        try {
+          const view = buildLiveView();
+          const json = JSON.stringify(view);
+          if (json === _liveLastJson) return;
+          const res = await fetch(LIVE_URL + '/rest/v1/rpc/pickle_publish_room', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: LIVE_KEY, Authorization: 'Bearer ' + LIVE_KEY },
+            body: JSON.stringify({ p_id: room.id, p_key: room.key, p_view: view })
+          });
+          if (res.ok) _liveLastJson = json;
+          else console.warn('即時觀戰同步失敗:', res.status);
+        } catch (e) {
+          console.warn('即時觀戰同步失敗:', e);
+        }
+      }, 400);
+    }
+
     // ==================== LocalStorage 存取 ====================
     function saveState() {
       try {
@@ -929,6 +1018,7 @@
       } catch (e) {
         console.warn('無法寫入 localStorage:', e);
       }
+      publishLive();
     }
 
     function loadState() {
@@ -1271,6 +1361,7 @@
       applySpeedUI();
       appState.matchStartTime = Date.now();
       renderAllDashboard();
+      publishLive();
     }
 
     let _mobileTab = 'court';
@@ -1888,6 +1979,7 @@
       if (ia) ia.textContent = a;
       if (ib) ib.textContent = b;
       if (a === 0 && b === 0) hideInlineSbBanner();
+      publishLive();
     }
     function checkInlineWin() {
       const a = parseInt(document.getElementById('score-input-a').value, 10) || 0;
@@ -2708,6 +2800,8 @@
 
     function executeResetApp() {
       localStorage.removeItem(STORAGE_KEY);
+      appState.view = 'SETUP';
+      publishLive();
       closeResetModal();
       document.getElementById('view-dashboard').classList.add('hidden');
       if (window._vantApp) { window._vantApp.inDashboard = false; window._vantApp.showQrBtn = false; }
@@ -2854,6 +2948,7 @@
     if (window.visualViewport) window.visualViewport.addEventListener('resize', fitScoreboardDigits);
 
     function renderScoreboard(changedTeam) {
+      publishLive();
       document.getElementById('sb-score-a').textContent = scoreboard.a;
       document.getElementById('sb-score-b').textContent = scoreboard.b;
       fitScoreboardDigits();
@@ -2992,10 +3087,11 @@
           const showQrBtn = ref(false);
           const activeTab = ref(0);
           const qrVisible = ref(false);
-          const qrUrl = computed(() =>
-            'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' +
-            encodeURIComponent(location.href)
-          );
+          const qrUrl = computed(() => {
+            void qrVisible.value; // 每次開啟都重新取得網址
+            return 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' +
+              encodeURIComponent(window.getWatchUrl ? window.getWatchUrl() : location.href);
+          });
           function onTabChange(val) {
             const tabs = ['court', 'queue', 'stats'];
             if (window.setMobileTab) window.setMobileTab(tabs[val]);
@@ -3028,7 +3124,7 @@
             <van-popup v-model:show="qrVisible" round :style="{ background: '#fff' }">
               <div class="qr-popup-inner">
                 <img :src="qrUrl" alt="QR Code" />
-                <p>掃描開啟 Pickle Flow</p>
+                <p>掃描即時觀看比分與戰績</p>
               </div>
             </van-popup>
             <!-- 底部 TabBar -->
