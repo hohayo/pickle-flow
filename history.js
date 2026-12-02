@@ -9,10 +9,11 @@
   const LAST_VENUE_KEY = 'pickle_last_venue_v1';
   const NO_VENUE = '__none__';
 
-  const ui = { view: 'list', id: null, venue: 'ALL', range: 'all', from: '', to: '', editing: false, confirmDel: false };
+  const ui = { view: 'list', id: null, venue: 'ALL', range: 'all', from: '', to: '', editing: false, confirmDel: false, syncMode: 'info', prefill: '', confirmOff: false };
 
   // ---------- 儲存 ----------
-  function loadHistory() {
+  // 本機保存「全部」紀錄，包含已刪除的墓碑（deleted:true），這樣刪除也能同步到其他裝置
+  function rawHistory() {
     try {
       const arr = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
       return Array.isArray(arr) ? arr : [];
@@ -21,7 +22,11 @@
     }
   }
 
-  function saveHistory(list) {
+  function loadHistory() {
+    return rawHistory().filter(r => !r.deleted);
+  }
+
+  function writeRaw(list) {
     try {
       localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
       return true;
@@ -30,6 +35,17 @@
       return false;
     }
   }
+
+  // 鍵順序固定的 JSON，避免雲端 jsonb 重排鍵順序造成「看起來有變動」
+  function stable(v) {
+    if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']';
+    if (v && typeof v === 'object') {
+      return '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
+    }
+    return JSON.stringify(v);
+  }
+
+  function stamp(rec) { rec.updatedAt = Date.now(); return rec; }
 
   // 每次存檔時同步目前賽事（有完成場次才會存），重新開賽也不會遺失
   window.archiveCurrentSession = function () {
@@ -43,17 +59,20 @@
         appState.startedAt = appState.startedAt || appState.matchStartTime || Date.now();
       }
 
-      const list = loadHistory();
+      const list = rawHistory();
       const i = list.findIndex(r => r.id === appState.sessionId);
+      const prev = i >= 0 ? list[i] : null;
 
-      // 撤銷到沒有任何場次時，移除這筆紀錄
+      // 撤銷到沒有任何場次時，留下墓碑（讓其他裝置也移除這筆）
       if (!matches.length) {
-        if (i >= 0) { list.splice(i, 1); saveHistory(list); }
+        if (prev && !prev.deleted) {
+          list[i] = stamp({ id: prev.id, deleted: true, startedAt: prev.startedAt });
+          if (writeRaw(list)) scheduleSync();
+        }
         return;
       }
 
-      const prev = i >= 0 ? list[i] : null;
-      const keepMeta = !!(prev && prev.edited); // 事後手動改過的資料不被覆蓋
+      const keepMeta = !!(prev && !prev.deleted && prev.edited); // 事後手動改過的資料不被覆蓋
       const rec = {
         id: appState.sessionId,
         name: keepMeta ? prev.name : (appState.sessionName || ''),
@@ -68,9 +87,14 @@
         edited: keepMeta
       };
 
-      if (prev && JSON.stringify(prev) === JSON.stringify(rec)) return;
+      // 內容沒變就不重寫、不同步（比較時忽略 updatedAt）
+      if (prev && !prev.deleted) {
+        const { updatedAt, ...prevBody } = prev;
+        if (stable(prevBody) === stable(rec)) return;
+      }
+      stamp(rec);
       if (i >= 0) list[i] = rec; else list.push(rec);
-      saveHistory(list);
+      if (writeRaw(list)) scheduleSync();
     } catch (e) {
       console.warn('歷史賽事存檔失敗:', e);
     }
@@ -162,8 +186,10 @@
   function render() {
     const rec = ui.view === 'detail' ? loadHistory().find(r => r.id === ui.id) : null;
     if (ui.view === 'detail' && !rec) ui.view = 'list';
-    document.getElementById('history-back').classList.toggle('hidden', ui.view !== 'detail');
-    if (ui.view === 'detail') renderDetail(rec); else renderList();
+    document.getElementById('history-back').classList.toggle('hidden', ui.view === 'list');
+    if (ui.view === 'detail') renderDetail(rec);
+    else if (ui.view === 'sync') renderSyncPanel();
+    else renderList();
     body().scrollTop = 0;
   }
 
@@ -202,6 +228,7 @@
 
     body().innerHTML = `
       <div class="max-w-2xl mx-auto p-4 flex flex-col gap-3">
+        <div id="hs-bar"></div>
         <div class="grid grid-cols-2 gap-2">
           <select id="hf-venue" class="h-10 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-700 px-2">${venueOpts}</select>
           <select id="hf-range" class="h-10 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-700 px-2">${rangeOpts}</select>
@@ -231,6 +258,7 @@
     f.addEventListener('change', e => { ui.from = e.target.value; renderList(); });
     t.addEventListener('change', e => { ui.to = e.target.value; renderList(); });
     document.getElementById('hf-export').addEventListener('click', exportBackup);
+    paintSyncBar();
     const file = document.getElementById('hf-file');
     document.getElementById('hf-import').addEventListener('click', () => file.click());
     file.addEventListener('change', () => { if (file.files[0]) importBackup(file.files[0]); });
@@ -330,28 +358,33 @@
 
   // ---------- 動作 ----------
   function saveMeta(id) {
-    const list = loadHistory();
-    const rec = list.find(r => r.id === id);
+    const list = rawHistory();
+    const rec = list.find(r => r.id === id && !r.deleted);
     if (!rec) return;
     rec.name = document.getElementById('he-name').value.trim();
     rec.venue = document.getElementById('he-venue').value.trim();
     const ms = new Date(document.getElementById('he-date').value).getTime();
     if (!isNaN(ms)) rec.startedAt = ms;
     rec.edited = true;
-    if (saveHistory(list)) {
+    stamp(rec);
+    if (writeRaw(list)) {
       ui.editing = false;
       showToast('已更新賽事資料', 'success');
+      scheduleSync();
       render();
     }
   }
 
   function deleteRecord(id) {
-    const list = loadHistory().filter(r => r.id !== id);
-    if (!saveHistory(list)) return;
+    const list = rawHistory();
+    const i = list.findIndex(r => r.id === id);
+    if (i >= 0) list[i] = stamp({ id, deleted: true, startedAt: list[i].startedAt });
+    if (!writeRaw(list)) return;
     // 若刪的是正在進行的這場，停止之後的自動存檔，避免剛刪掉又被寫回
     if (appState && appState.sessionId === id) appState.archiveOff = true;
     ui.view = 'list'; ui.id = null; ui.confirmDel = false;
     showToast('已刪除這筆賽事紀錄', 'info');
+    scheduleSync();
     render();
   }
 
@@ -433,15 +466,17 @@
       const data = JSON.parse(await file.text());
       const incoming = (data && Array.isArray(data.records) ? data.records : []).filter(validRecord);
       if (!incoming.length) { showToast('檔案內容不是有效的備份', 'error'); return; }
-      const list = loadHistory();
+      const list = rawHistory();
       let added = 0, updated = 0;
       incoming.forEach(r => {
         const i = list.findIndex(x => x.id === r.id);
-        if (i < 0) { list.push(r); added++; }
-        else if (r.matches.length > list[i].matches.length) { list[i] = r; updated++; }
+        delete r.deleted;
+        if (i < 0) { list.push(stamp(r)); added++; }
+        else if (list[i].deleted || r.matches.length > list[i].matches.length) { list[i] = stamp(r); updated++; }
       });
-      if (saveHistory(list)) {
+      if (writeRaw(list)) {
         showToast(`匯入完成：新增 ${added} 場、更新 ${updated} 場`, 'success');
+        scheduleSync();
         render();
       }
     } catch (e) {
@@ -449,23 +484,332 @@
     }
   }
 
+
+  // ==================== 跨裝置同步（同步碼） ====================
+  // 同步碼只存在各裝置本機；送到雲端的是它的 SHA-256 雜湊，雲端不會知道同步碼本身。
+  const SYNC_STATE_KEY = 'pickle_history_sync_v1';
+  const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; // 去掉容易混淆的 0 O 1 I L
+  const CODE_LEN = 16;
+  const sstat = { state: 'idle', at: 0, error: '' };
+  let syncing = false, syncAgain = false, syncTimer = null;
+
+  function getSync() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SYNC_STATE_KEY) || 'null');
+      return s && typeof s.code === 'string' ? s : null;
+    } catch (e) { return null; }
+  }
+  function setSync(s) {
+    try {
+      if (s) localStorage.setItem(SYNC_STATE_KEY, JSON.stringify(s));
+      else localStorage.removeItem(SYNC_STATE_KEY);
+    } catch (e) { /* ignore */ }
+  }
+
+  function genCode() {
+    let out = '';
+    const limit = Math.floor(256 / CODE_ALPHABET.length) * CODE_ALPHABET.length;
+    while (out.length < CODE_LEN) {
+      const bytes = new Uint8Array(32);
+      crypto.getRandomValues(bytes);
+      for (const b of bytes) {
+        if (b < limit && out.length < CODE_LEN) out += CODE_ALPHABET[b % CODE_ALPHABET.length];
+      }
+    }
+    return out;
+  }
+  function normalizeCode(str) { return String(str || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function validCode(c) { return c.length === CODE_LEN && [...c].every(ch => CODE_ALPHABET.includes(ch)); }
+  function formatCode(c) { return c.match(/.{1,4}/g).join('-'); }
+
+  async function syncId(code) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pickle-flow:' + code));
+    return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function rpc(fn, args) {
+    const res = await fetch(LIVE_URL + '/rest/v1/rpc/' + fn, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: LIVE_KEY, Authorization: 'Bearer ' + LIVE_KEY },
+      body: JSON.stringify(args)
+    });
+    if (!res.ok) throw new Error(fn + ' ' + res.status);
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
+  }
+
+  const ts = r => r.updatedAt || r.startedAt || 0;
+
+  // 把雲端的紀錄併入本機：只有比較新的才會取代
+  function mergeRemote(rows) {
+    if (!rows.length) return 0;
+    const list = rawHistory();
+    let changed = 0;
+    rows.forEach(row => {
+      const local = list.find(x => x.id === row.id);
+      if (local && row.updated_ms <= ts(local)) return;
+      let rec;
+      if (row.deleted) {
+        rec = { id: row.id, deleted: true, startedAt: (row.data && row.data.startedAt) || 0, updatedAt: row.updated_ms };
+      } else {
+        const d = row.data || {};
+        if (!validRecord(d)) return;
+        rec = Object.assign({}, d, { id: row.id, deleted: false, updatedAt: row.updated_ms });
+        delete rec.deleted;
+      }
+      if (local) list[list.indexOf(local)] = rec; else list.push(rec);
+      changed++;
+    });
+    if (changed) writeRaw(list);
+    return changed;
+  }
+
+  async function doSync(st) {
+    const id = await syncId(st.code);
+    let pulled = 0;
+
+    // 1. 先取回雲端的變更
+    let since = st.lastPull || 0;
+    for (let guard = 0; guard < 200; guard++) {
+      const rows = await rpc('pickle_hist_pull', { p_sync: id, p_since: since, p_limit: 50 });
+      pulled += mergeRemote(rows);
+      if (!rows.length) break;
+      const maxTs = Math.max(...rows.map(r => r.server_ts));
+      const progressed = maxTs > since;
+      since = maxTs;
+      if (rows.length < 50 || !progressed) break;
+    }
+    st.lastPull = since;
+
+    // 2. 再上傳本機比較新的紀錄
+    const pending = rawHistory().filter(r => ts(r) > (st.lastPush || 0));
+    let pushed = 0;
+    for (let i = 0; i < pending.length; i += 10) {
+      const batch = pending.slice(i, i + 10).map(r => ({
+        id: r.id,
+        data: r.deleted ? { startedAt: r.startedAt || 0 } : r,
+        deleted: !!r.deleted,
+        updated_ms: ts(r)
+      }));
+      await rpc('pickle_hist_push', { p_sync: id, p_records: batch });
+      pushed += batch.length;
+    }
+    if (pending.length) st.lastPush = Math.max(...pending.map(ts));
+    return { pulled, pushed };
+  }
+
+  async function sync() {
+    const st = getSync();
+    if (!st) return null;
+    if (syncing) { syncAgain = true; return null; }
+    syncing = true;
+    sstat.state = 'syncing'; paintSyncBar();
+    let result = null;
+    try {
+      result = await doSync(st);
+      setSync(st);
+      sstat.state = 'ok'; sstat.at = Date.now(); sstat.error = '';
+      if (result.pulled) refreshOpenView();
+    } catch (e) {
+      console.warn('歷史同步失敗:', e);
+      sstat.state = 'error'; sstat.error = String(e && e.message || e);
+    } finally {
+      syncing = false;
+      paintSyncBar();
+    }
+    if (syncAgain) { syncAgain = false; scheduleSync(0); }
+    return result;
+  }
+
+  function scheduleSync(delay = 1500) {
+    if (!getSync()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(sync, delay);
+  }
+
+  // 同步到新資料時，如果歷史頁開著就更新畫面（編輯中不打斷使用者）
+  function refreshOpenView() {
+    const m = document.getElementById('modal-history');
+    if (!m || m.classList.contains('hidden')) return;
+    if (ui.view === 'list' || (ui.view === 'detail' && !ui.editing)) render();
+  }
+
+  function fmtClock(ms) {
+    const d = new Date(ms), p = n => String(n).padStart(2, '0');
+    return `${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+
+  function paintSyncBar() {
+    const bar = document.getElementById('hs-bar');
+    if (!bar) return;
+    const st = getSync();
+    if (!st) {
+      bar.innerHTML = `
+        <div class="rounded-2xl border border-sky-200 bg-sky-50 p-3">
+          <div class="text-sm font-black text-sky-900">☁️ 跨裝置同步</div>
+          <div class="text-xs text-sky-800/80 mt-0.5">啟用後，手機和電腦的歷史賽事會自動保持一致。</div>
+          <div class="grid grid-cols-2 gap-2 mt-2.5">
+            <button id="hs-enable" class="h-9 rounded-xl bg-sky-600 text-white text-xs font-black">啟用同步</button>
+            <button id="hs-join" class="h-9 rounded-xl bg-white border border-sky-200 text-sky-700 text-xs font-bold">輸入同步碼</button>
+          </div>
+        </div>`;
+      document.getElementById('hs-enable').addEventListener('click', () => { ui.view = 'sync'; ui.syncMode = 'enable'; render(); });
+      document.getElementById('hs-join').addEventListener('click', () => { ui.view = 'sync'; ui.syncMode = 'join'; ui.prefill = ''; render(); });
+      return;
+    }
+    const label = sstat.state === 'syncing' ? '同步中…'
+      : sstat.state === 'error' ? '同步失敗，稍後會自動重試'
+      : sstat.at ? `已同步（${fmtClock(sstat.at)}）` : '準備同步…';
+    const tone = sstat.state === 'error' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800';
+    bar.innerHTML = `
+      <div class="rounded-2xl border ${tone} px-3 py-2 flex items-center justify-between gap-2">
+        <span class="text-xs font-black">☁️ ${label}</span>
+        <span class="flex gap-1.5">
+          <button id="hs-now" class="px-2.5 py-1 rounded-lg bg-white/80 border border-black/10 text-[11px] font-bold">立即同步</button>
+          <button id="hs-code" class="px-2.5 py-1 rounded-lg bg-white/80 border border-black/10 text-[11px] font-bold">同步碼</button>
+        </span>
+      </div>`;
+    document.getElementById('hs-now').addEventListener('click', () => sync());
+    document.getElementById('hs-code').addEventListener('click', () => { ui.view = 'sync'; ui.syncMode = 'info'; ui.confirmOff = false; render(); });
+  }
+
+  function renderSyncPanel() {
+    title().textContent = '☁️ 跨裝置同步';
+    const st = getSync();
+    let inner = '';
+
+    if (ui.syncMode === 'info' && st) {
+      const code = formatCode(st.code);
+      inner = `
+        <section class="bg-white border border-slate-200 rounded-2xl p-4">
+          <div class="text-xs font-bold text-slate-500">你的同步碼</div>
+          <div class="mt-1 text-2xl font-black tracking-wider text-slate-900 select-all break-all">${code}</div>
+          <div class="grid grid-cols-2 gap-2 mt-3">
+            <button id="sy-copy-code" class="h-10 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">複製同步碼</button>
+            <button id="sy-copy-link" class="h-10 rounded-xl bg-sky-600 text-white text-xs font-black">複製同步連結</button>
+          </div>
+        </section>
+        <section class="bg-white border border-slate-200 rounded-2xl p-4 text-xs text-slate-600 leading-relaxed">
+          <div class="font-black text-slate-800 text-sm mb-1">在另一台裝置加入</div>
+          在電腦或另一支手機打開這個網站，進入「歷史賽事」→「輸入同步碼」貼上即可；
+          或把「同步連結」傳給自己（例如 LINE），開啟後會自動帶入同步碼。
+          <div class="mt-2 font-bold text-amber-700">⚠️ 知道同步碼的人都能看到並修改這份歷史，請不要公開分享。</div>
+        </section>
+        <button id="sy-off" class="h-11 rounded-xl ${ui.confirmOff ? 'bg-rose-600 text-white' : 'bg-white border border-rose-200 text-rose-600'} text-xs font-black">${ui.confirmOff ? '再按一次確認停用' : '停用這台裝置的同步'}</button>
+        <p class="text-[11px] text-slate-400 font-semibold text-center">停用只會讓這台裝置不再同步，本機與雲端的資料都會保留。</p>`;
+    } else if (ui.syncMode === 'join') {
+      inner = `
+        <section class="bg-white border border-slate-200 rounded-2xl p-4">
+          <label class="text-xs font-bold text-slate-600">輸入同步碼</label>
+          <input id="sy-input" value="${escapeHtml(ui.prefill)}" placeholder="XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" class="mt-1.5 w-full h-12 rounded-xl border border-slate-300 px-3 text-lg font-black tracking-wider uppercase" />
+          <p class="text-[11px] text-slate-500 mt-2">加入後，這台裝置的歷史會和該同步碼的雲端資料合併，不會覆蓋或刪除任何一邊的紀錄。</p>
+          <button id="sy-join" class="mt-3 w-full h-11 rounded-xl bg-sky-600 text-white text-sm font-black">加入同步</button>
+        </section>`;
+    } else {
+      inner = `
+        <section class="bg-white border border-slate-200 rounded-2xl p-4 text-xs text-slate-600 leading-relaxed">
+          <div class="font-black text-slate-900 text-sm mb-1">啟用跨裝置同步</div>
+          會為你建立一組同步碼，並把這台裝置的歷史賽事上傳到雲端。之後在其他裝置輸入同步碼，就能看到並自動同步同一份歷史。
+          <div class="mt-2 font-bold text-amber-700">⚠️ 賽事內容（球友姓名、比分、地點）會存在雲端。知道同步碼的人都能存取，不需要註冊或登入。同步碼弄丟時，無法在新裝置取回雲端資料（本機資料仍在）。</div>
+          <button id="sy-create" class="mt-3 w-full h-11 rounded-xl bg-sky-600 text-white text-sm font-black">建立同步碼並啟用</button>
+        </section>`;
+    }
+    body().innerHTML = `<div class="max-w-2xl mx-auto p-4 flex flex-col gap-3">${inner}</div>`;
+
+    const $ = id => document.getElementById(id);
+    if ($('sy-create')) $('sy-create').addEventListener('click', enableSync);
+    if ($('sy-join')) $('sy-join').addEventListener('click', joinSync);
+    if ($('sy-input')) $('sy-input').addEventListener('keydown', e => { if (e.key === 'Enter') joinSync(); });
+    if ($('sy-copy-code')) $('sy-copy-code').addEventListener('click', () => copyPlain(formatCode(st.code), '已複製同步碼'));
+    if ($('sy-copy-link')) $('sy-copy-link').addEventListener('click', () => copyPlain(joinLink(st.code), '已複製同步連結'));
+    if ($('sy-off')) $('sy-off').addEventListener('click', () => {
+      if (!ui.confirmOff) {
+        ui.confirmOff = true; renderSyncPanel();
+        setTimeout(() => { if (ui.confirmOff && ui.view === 'sync') { ui.confirmOff = false; renderSyncPanel(); } }, 4000);
+        return;
+      }
+      setSync(null); ui.confirmOff = false; sstat.state = 'idle';
+      showToast('已停用這台裝置的同步', 'info');
+      window.historyBack();
+    });
+  }
+
+  function joinLink(code) {
+    return new URL('index.html?sync=' + code, location.href).href;
+  }
+
+  async function copyPlain(text, okMsg) {
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+      document.body.appendChild(ta); ta.select();
+      try { ok = document.execCommand('copy'); } catch (e2) { /* ignore */ }
+      ta.remove();
+    }
+    showToast(ok ? okMsg : '複製失敗，請手動選取複製', ok ? 'success' : 'error');
+  }
+
+  async function enableSync() {
+    const code = genCode();
+    setSync({ code, lastPull: 0, lastPush: 0 });
+    ui.syncMode = 'info';
+    render();
+    const r = await sync();
+    if (r) showToast(`同步已啟用，已上傳 ${r.pushed} 場賽事`, 'success');
+    else if (sstat.state === 'error') showToast('已建立同步碼，但目前連不上雲端，之後會自動重試', 'warning');
+  }
+
+  async function joinSync() {
+    const code = normalizeCode(document.getElementById('sy-input').value);
+    if (!validCode(code)) { showToast('同步碼格式不正確，應為 16 碼英數字', 'error'); return; }
+    setSync({ code, lastPull: 0, lastPush: 0 });
+    ui.syncMode = 'info'; ui.prefill = '';
+    render();
+    const r = await sync();
+    if (!r) { if (sstat.state === 'error') showToast('已加入，但目前連不上雲端，之後會自動重試', 'warning'); return; }
+    showToast(r.pulled
+      ? `已加入同步：從雲端取得 ${r.pulled} 場賽事`
+      : `雲端目前沒有這組同步碼的資料，已上傳本機 ${r.pushed} 場。若是輸入錯誤，請停用後重新輸入。`,
+      r.pulled ? 'success' : 'warning');
+  }
+
+  // 打開 index.html?sync=CODE 時，帶到「輸入同步碼」畫面，由使用者按下確認才加入
+  function handleJoinLink() {
+    try {
+      const url = new URL(location.href);
+      const raw = url.searchParams.get('sync');
+      if (!raw) return;
+      url.searchParams.delete('sync');
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+      const code = normalizeCode(raw);
+      if (!validCode(code)) return;
+      const cur = getSync();
+      if (cur && cur.code === code) return;
+      window.openHistory();
+      ui.view = 'sync'; ui.syncMode = 'join'; ui.prefill = formatCode(code);
+      render();
+    } catch (e) { /* ignore */ }
+  }
+
   // ---------- 開關 ----------
   window.openHistory = function () {
-    ui.view = 'list'; ui.editing = false; ui.confirmDel = false;
+    ui.view = 'list'; ui.editing = false; ui.confirmDel = false; ui.confirmOff = false;
     document.getElementById('modal-history').classList.remove('hidden');
     document.body.classList.add('fs-lock-body');
     render();
+    sync();
   };
   window.closeHistory = function () {
     document.getElementById('modal-history').classList.add('hidden');
     document.body.classList.remove('fs-lock-body');
   };
-  window.historyBack = function () { ui.view = 'list'; ui.editing = false; ui.confirmDel = false; render(); };
+  window.historyBack = function () { ui.view = 'list'; ui.editing = false; ui.confirmDel = false; ui.confirmOff = false; render(); };
 
   document.addEventListener('keydown', e => {
     const m = document.getElementById('modal-history');
     if (e.key === 'Escape' && m && !m.classList.contains('hidden')) {
-      if (ui.view === 'detail') window.historyBack(); else window.closeHistory();
+      if (ui.view !== 'list') window.historyBack(); else window.closeHistory();
     }
   });
 
@@ -473,5 +817,9 @@
     const v = document.getElementById('setup-venue');
     if (v) v.addEventListener('input', () => { v.dataset.touched = '1'; });
     window.refreshSetupMeta();
+    handleJoinLink();
+    sync();
   });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  window.addEventListener('online', () => sync());
 })();
