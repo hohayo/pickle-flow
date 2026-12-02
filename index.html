@@ -6,6 +6,7 @@
   <meta name="author" content="Kyle, Chuang" />
   <title>匹克球輪轉競賽</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/vant@4/lib/index.css" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
     body {
@@ -615,25 +616,8 @@
   </main>
 
   <!-- 手機版底部導覽列 -->
-  <nav id="mobile-bottom-nav" class="hidden lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 shadow-lg">
-    <div class="flex items-stretch" style="height:3.5rem; padding-bottom:env(safe-area-inset-bottom);">
-      <button onclick="setMobileTab('court')" id="mnav-court" class="mnav-btn active flex-1 flex flex-col items-center justify-center gap-0.5 transition">
-        <span class="text-xl leading-none">🏓</span>
-        <span class="text-[10px] font-black leading-none mt-0.5">球場</span>
-        <span class="mnav-dot"></span>
-      </button>
-      <button onclick="setMobileTab('queue')" id="mnav-queue" class="mnav-btn flex-1 flex flex-col items-center justify-center gap-0.5 transition">
-        <span class="text-xl leading-none">🔄</span>
-        <span class="text-[10px] font-bold leading-none mt-0.5">排隊</span>
-        <span class="mnav-dot"></span>
-      </button>
-      <button onclick="setMobileTab('stats')" id="mnav-stats" class="mnav-btn flex-1 flex flex-col items-center justify-center gap-0.5 transition">
-        <span class="text-xl leading-none">📊</span>
-        <span class="text-[10px] font-bold leading-none mt-0.5">戰績</span>
-        <span class="mnav-dot"></span>
-      </button>
-    </div>
-  </nav>
+  <!-- Vant App：底部導覽 + QR Code -->
+  <div id="vant-app"></div>
   <!-- 頁尾：開發作者 -->
   <footer class="w-full px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-400">
     開發作者：Kyle, Chuang | 2026
@@ -1210,7 +1194,7 @@
     function enterDashboardView() {
       document.getElementById('view-setup').classList.add('hidden');
       document.getElementById('view-dashboard').classList.remove('hidden');
-      document.getElementById('mobile-bottom-nav').classList.remove('hidden');
+      if (window._vantApp) { window._vantApp.inDashboard = true; window._vantApp.showQrBtn = true; }
       setMobileTab('court');
       document.getElementById('header-actions').classList.remove('hidden');
       document.getElementById('header-actions').classList.add('flex');
@@ -2624,7 +2608,7 @@
       localStorage.removeItem(STORAGE_KEY);
       closeResetModal();
       document.getElementById('view-dashboard').classList.add('hidden');
-      document.getElementById('mobile-bottom-nav').classList.add('hidden');
+      if (window._vantApp) { window._vantApp.inDashboard = false; window._vantApp.showQrBtn = false; }
       document.getElementById('header-actions').classList.add('hidden');
       document.getElementById('header-actions').classList.remove('flex');
       document.getElementById('view-setup').classList.remove('hidden');
@@ -2872,6 +2856,89 @@
         }, 300);
       }, 2500);
       el.style.transition = 'opacity 0.3s ease';
+    })();
+  </script>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://unpkg.com/vant@4/lib/vant.min.js"></script>
+  <style>
+    /* Vant TabBar 覆蓋：讓底部 Nav 在手機顯示、桌機隱藏 */
+    @media (min-width: 1024px) {
+      #vant-app { display: none !important; }
+    }
+    .qr-float-btn {
+      position: fixed; bottom: calc(4rem + env(safe-area-inset-bottom) + 16px); right: 16px;
+      width: 52px; height: 52px; border-radius: 50%;
+      background: #f5c518; color: #333;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2); cursor: pointer; z-index: 50;
+      font-size: 22px; transition: transform 0.15s;
+    }
+    .qr-float-btn:active { transform: scale(0.93); }
+    .qr-popup-inner { padding: 24px; text-align: center; min-width: 220px; }
+    .qr-popup-inner img { width: 180px; height: 180px; border-radius: 8px; }
+    .qr-popup-inner p { margin-top: 12px; font-size: 13px; color: #64748b; font-weight: 600; }
+    /* 覆蓋 Vant tabbar active 顏色為 emerald */
+    .van-tabbar-item--active { color: #059669 !important; }
+    .van-tabbar-item--active .van-tabbar-item__icon { color: #059669 !important; }
+  </style>
+  <script>
+    (function () {
+      const { createApp, ref, computed } = Vue;
+      const app = createApp({
+        setup() {
+          const inDashboard = ref(false);
+          const showQrBtn = ref(false);
+          const activeTab = ref(0);
+          const qrVisible = ref(false);
+          const qrUrl = computed(() =>
+            'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' +
+            encodeURIComponent(location.href)
+          );
+          function onTabChange(val) {
+            const tabs = ['court', 'queue', 'stats'];
+            if (window.setMobileTab) window.setMobileTab(tabs[val]);
+          }
+          // expose to vanilla JS
+          window._vantApp = { 
+            get inDashboard() { return inDashboard.value; },
+            set inDashboard(v) { inDashboard.value = v; },
+            get showQrBtn() { return showQrBtn.value; },
+            set showQrBtn(v) { showQrBtn.value = v; },
+          };
+          return { inDashboard, showQrBtn, activeTab, qrVisible, qrUrl, onTabChange };
+        },
+        template: `
+          <template>
+            <!-- 浮動 QR Code 按鈕 -->
+            <div v-if="showQrBtn" class="qr-float-btn" @click="qrVisible = true">
+              <van-icon name="qr" />
+            </div>
+            <!-- QR Code Popup -->
+            <van-popup v-model:show="qrVisible" round :style="{ background: '#fff' }">
+              <div class="qr-popup-inner">
+                <img :src="qrUrl" alt="QR Code" />
+                <p>掃描開啟 Pickle Flow</p>
+              </div>
+            </van-popup>
+            <!-- 底部 TabBar -->
+            <van-tabbar
+              v-if="inDashboard"
+              v-model="activeTab"
+              @change="onTabChange"
+              fixed
+              safe-area-inset-bottom
+              active-color="#059669"
+              inactive-color="#94a3b8"
+            >
+              <van-tabbar-item icon="apps-o">球場</van-tabbar-item>
+              <van-tabbar-item icon="friends-o">排隊</van-tabbar-item>
+              <van-tabbar-item icon="bar-chart-o">戰績</van-tabbar-item>
+            </van-tabbar>
+          </template>
+        `
+      });
+      app.use(vant);
+      app.mount('#vant-app');
     })();
   </script>
 </body>
