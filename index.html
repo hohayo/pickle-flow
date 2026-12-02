@@ -307,6 +307,16 @@
           </div>
         </div>
 
+        <!-- 決勝規則 -->
+        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
+          <label class="block text-xs font-bold text-slate-600 mb-2">決勝規則</label>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" onclick="selectWinRule('WIN_BY_2')" id="win-rule-btn-WIN_BY_2" class="win-rule-btn rounded-xl text-sm px-2 py-2 transition leading-tight">領先 2 分<span class="block text-[10px] font-semibold opacity-80">Win by 2</span></button>
+            <button type="button" onclick="selectWinRule('FIRST_TO')" id="win-rule-btn-FIRST_TO" class="win-rule-btn rounded-xl text-sm px-2 py-2 transition leading-tight">先到先贏<span class="block text-[10px] font-semibold opacity-80">Sudden Death</span></button>
+          </div>
+          <p id="win-rule-desc" class="text-[11px] text-slate-500 mt-2"></p>
+        </div>
+
         <!-- 輪轉模式說明 -->
         <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
           <label class="block text-xs font-bold text-slate-600 mb-2">場次輪轉方式</label>
@@ -972,6 +982,7 @@
         v: 1,
         status: 'live',
         target: appState.targetScore,
+        rule: getWinRule(),
         matchNumber: appState.matchNumber,
         waiting: appState.stepStage === 'WAITING_ENTER',
         teams,
@@ -1053,6 +1064,7 @@
       const count = setupDraftNames.length;
       const teamsMode = appState.rotationMode === 'TEAMS';
       document.getElementById('setup-count').value = count;
+      renderWinRuleButtons();
       grid.innerHTML = '';
 
       // 輪轉方式按鈕狀態
@@ -1214,6 +1226,37 @@
       renderSetupInputs();
     }
 
+    const WIN_RULES = {
+      WIN_BY_2: { short: '領先 2 分', desc: '先達目標分數且領先對手至少 2 分才獲勝，雙方都到目標分時會繼續延長賽。' },
+      FIRST_TO: { short: '先到先贏', desc: '先拿到目標分數就直接獲勝，不需領先 2 分，比賽時間最好掌握。' }
+    };
+
+    function getWinRule() {
+      return appState.winRule === 'FIRST_TO' ? 'FIRST_TO' : 'WIN_BY_2';
+    }
+
+    // 目前規則的簡短文字，例如「11 分制・領先 2 分」
+    function ruleLabel() {
+      return `${appState.targetScore || 11} 分制・${WIN_RULES[getWinRule()].short}`;
+    }
+
+    function renderWinRuleButtons() {
+      const cur = getWinRule();
+      Object.keys(WIN_RULES).forEach(key => {
+        const btn = document.getElementById(`win-rule-btn-${key}`);
+        if (!btn) return;
+        btn.className = 'win-rule-btn rounded-xl text-sm px-2 py-2 transition leading-tight ' +
+          (key === cur ? 'bg-emerald-600 text-white font-black shadow-sm' : 'bg-white border border-slate-200 text-slate-600 font-bold hover:bg-slate-100');
+      });
+      const desc = document.getElementById('win-rule-desc');
+      if (desc) desc.textContent = WIN_RULES[cur].desc;
+    }
+
+    function selectWinRule(rule) {
+      appState.winRule = rule === 'FIRST_TO' ? 'FIRST_TO' : 'WIN_BY_2';
+      renderWinRuleButtons();
+    }
+
     function selectTargetScore(score) {
       appState.targetScore = score;
       document.querySelectorAll('.target-score-btn').forEach(btn => {
@@ -1312,6 +1355,7 @@
       appState = {
         view: 'DASHBOARD',
         targetScore: appState.targetScore || 11,
+        winRule: getWinRule(),
         rotationMode,
         pairs,
         teamQueue,
@@ -1352,7 +1396,12 @@
       setMobileTab('court');
       document.getElementById('header-actions').classList.remove('hidden');
       document.getElementById('header-actions').classList.add('flex');
-      document.getElementById('header-target-badge').textContent = `${appState.targetScore} 分制`;
+      const badge = document.getElementById('header-target-badge');
+      badge.textContent = `${appState.targetScore || 11} 分制`;
+      const ruleSpan = document.createElement('span');
+      ruleSpan.className = 'hidden sm:inline'; // 手機版 header 空間小，只留分數
+      ruleSpan.textContent = `・${WIN_RULES[getWinRule()].short}`;
+      badge.appendChild(ruleSpan);
 
       document.getElementById('score-input-a').value = 0;
       document.getElementById('score-input-b').value = 0;
@@ -2831,6 +2880,7 @@
 
     function isGameOver(a, b) {
       const target = appState.targetScore || 11;
+      if (getWinRule() === 'FIRST_TO') return Math.max(a, b) >= target;
       return Math.max(a, b) >= target && Math.abs(a - b) >= 2;
     }
 
@@ -2895,7 +2945,7 @@
       document.getElementById('sb-names-a').innerHTML = names(appState.courtA);
       document.getElementById('sb-names-b').innerHTML = names(appState.courtB);
       document.getElementById('sb-match-badge').textContent = `第 ${appState.matchNumber} 場`;
-      document.getElementById('sb-target-label').textContent = `${appState.targetScore} 分制・需領先 2 分`;
+      document.getElementById('sb-target-label').textContent = ruleLabel();
       document.getElementById('sb-finish-banner').classList.add('hidden');
       applyScoreboardTheme(loadScoreboardTheme());
       renderScoreboard();
