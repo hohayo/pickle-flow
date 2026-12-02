@@ -19,6 +19,9 @@
     .logo { width: 56px; height: 56px; border-radius: 16px; overflow: hidden; flex-shrink: 0; box-shadow: 0 4px 10px rgba(5, 150, 105, .25); }
     .logo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .3s ease; }
     @media (min-width: 1024px) { .logo { width: 80px; height: 80px; } }
+    .titles { min-width: 0; }
+    .credit { font-size: 10px; font-weight: 600; color: var(--muted); opacity: .8; margin-top: 2px; white-space: nowrap; }
+    @media (min-width: 1024px) { .credit { font-size: 12px; } }
     header h1 { font-size: 17px; margin: 0; font-weight: 900; }
     .status { font-size: 12px; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
@@ -64,7 +67,10 @@
   <header>
     <div class="brand">
       <div class="logo"><img id="logo-img" src="images/monkey_pickle_00001.jpg" alt="匹克球" /></div>
-      <h1>匹克球即時戰況</h1>
+      <div class="titles">
+        <h1>匹克球即時戰況</h1>
+        <div class="credit">© 2026 | Kyle, Chuang 小莊</div>
+      </div>
     </div>
     <div class="status"><span id="dot" class="dot"></span><span id="status-text">連線中…</span></div>
   </header>
