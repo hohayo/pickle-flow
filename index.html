@@ -101,6 +101,21 @@
       --sb-banner: rgba(255, 255, 255, 0.92);
     }
     /* 計分卡內的 ＋／－ 按鈕沿用計分表的深色按鈕樣式 */
+    /* 計分卡滿版：比分字級跟著容器寬度縮放（不支援 cqw 的瀏覽器退回 vw） */
+    .inline-sb-wrap { container-type: inline-size; }
+    .inline-score { font-size: clamp(3.5rem, 18vw, 6rem); font-size: clamp(3.5rem, 22cqw, 10rem); }
+    .inline-card { --ia: #0284c7; --ib: #ea580c; background: #ffffff; border-color: #e2e8f0; color: #334155; }
+    .inline-card .inline-muted { color: #64748b; }
+    .inline-card .inline-text { color: #334155; }
+    .inline-card .inline-iconbtn { background: #ffffff; border-color: #e2e8f0; color: #334155; }
+    .inline-card .inline-iconbtn:hover { background: #f1f5f9; }
+    .inline-card[data-theme="night"] { --ia: #38bdf8; --ib: #fb923c; background: #111a2e; border-color: #1f2a44; color: #e5edf8; }
+    .inline-card[data-theme="night"] .inline-muted { color: #8a9ab5; }
+    .inline-card[data-theme="night"] .inline-text { color: #e5edf8; }
+    .inline-card[data-theme="night"] .inline-iconbtn { background: #1a2540; border-color: #2a3858; color: #e5edf8; }
+    .inline-card[data-theme="night"] .inline-iconbtn:hover { background: #24314f; }
+    .inline-card[data-theme="night"] .bg-emerald-50 { background: rgba(16, 185, 129, .18); color: #6ee7b7; }
+    .inline-card[data-theme="night"] .bg-amber-50 { background: rgba(245, 158, 11, .18); color: #fcd34d; }
     .sbv { --sb-fg: #ffffff; --sb-btn: #262626; --sb-btn-hover: #3a3a3a; --sb-btn-border: #525252; }
     .sb-bar { background: var(--sb-bar); border-bottom: 2px solid var(--sb-btn-border); }
     .sb-muted { color: var(--sb-muted); }
@@ -484,40 +499,43 @@
           </div>
 
           <!-- Inline 計分板：比照觀戰頁的計分卡 -->
-          <div class="relative mb-4 sm:max-w-md sm:mx-auto">
+          <div class="relative mb-4 inline-sb-wrap">
           <!-- 勝利遮屏 -->
           <div id="inline-sb-banner" class="hidden absolute inset-0 rounded-2xl z-10 flex flex-col items-center justify-center gap-3 select-none" style="background:rgba(0,0,0,0.88);">
             <div id="inline-sb-text" class="text-center font-black leading-tight"></div>
             <button onclick="hideInlineSbBanner()" class="mt-1 px-4 py-2 rounded-xl text-white text-xs font-black transition" style="background:rgba(255,255,255,0.2)">✕ 關閉</button>
           </div>
-          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm select-none">
+          <div id="inline-card" data-theme="day" class="inline-card border rounded-2xl p-3.5 shadow-sm select-none">
             <div class="flex items-center justify-between gap-2 mb-2">
               <div class="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span id="inline-meta" class="text-xs font-bold text-slate-500">第 1 場</span>
+                <span id="inline-meta" class="inline-muted text-xs font-bold">第 1 場</span>
                 <span id="inline-pill" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">比賽進行中</span>
               </div>
-              <button id="btn-open-scoreboard" onclick="openScoreboard()" title="全螢幕計分板" aria-label="開啟全螢幕計分板" class="w-8 h-8 flex-shrink-0 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 flex items-center justify-center transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <button id="inline-theme-btn" type="button" onclick="toggleInlineTheme()" title="切換暗黑／日光模式" aria-label="切換暗黑／日光模式" class="inline-iconbtn w-8 h-8 rounded-xl border flex items-center justify-center text-base leading-none transition active:scale-95">🌙</button>
+              <button id="btn-open-scoreboard" onclick="openScoreboard()" title="全螢幕計分板" aria-label="開啟全螢幕計分板" class="inline-iconbtn w-8 h-8 flex-shrink-0 rounded-xl border flex items-center justify-center transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V5a1 1 0 011-1h3M4 16v3a1 1 0 001 1h3M20 8V5a1 1 0 00-1-1h-3M20 16v3a1 1 0 01-1 1h-3" />
                 </svg>
               </button>
+              </div>
             </div>
             <div class="grid items-start text-center gap-2" style="grid-template-columns: 1fr auto 1fr;">
             <div onclick="adjustScore('A', 1)" class="cursor-pointer min-w-0">
-              <div class="text-xs font-black tracking-wider" style="color:#0284c7">隊伍 A</div>
-              <div id="inline-score-a" class="font-black leading-none tabular-nums my-1" style="font-size:clamp(3.5rem,18vw,6rem); color:#0284c7">0</div>
-              <div id="inline-players-a" class="text-[13px] sm:text-sm font-bold text-slate-700 min-h-[2.6em] break-words">—</div>
+              <div class="text-xs font-black tracking-wider" style="color:var(--ia)">隊伍 A</div>
+              <div id="inline-score-a" class="inline-score font-black leading-none tabular-nums my-1" style="color:var(--ia)">0</div>
+              <div id="inline-players-a" class="inline-text text-[13px] sm:text-sm font-bold min-h-[2.6em] break-words">—</div>
               <!-- ＋－按鈕（維持原樣） -->
               <div class="sbv flex gap-2 w-full mt-2">
                 <button onclick="event.stopPropagation(); adjustScore('A', -1)" class="sb-btn sb-minus flex-1 h-10 rounded-xl flex items-center justify-center text-2xl font-black active:scale-95">−</button>
                 <button onclick="event.stopPropagation(); adjustScore('A', 1)" class="sb-plus flex-1 h-10 rounded-xl flex items-center justify-center text-2xl font-black text-white active:scale-95" style="background:#0284c7">+</button>
               </div>
             </div>
-              <div class="text-slate-400 font-black text-2xl pt-8">:</div>
+              <div class="inline-muted font-black text-2xl pt-8">:</div>
             <div onclick="adjustScore('B', 1)" class="cursor-pointer min-w-0">
-              <div class="text-xs font-black tracking-wider" style="color:#ea580c">隊伍 B</div>
-              <div id="inline-score-b" class="font-black leading-none tabular-nums my-1" style="font-size:clamp(3.5rem,18vw,6rem); color:#ea580c">0</div>
-              <div id="inline-players-b" class="text-[13px] sm:text-sm font-bold text-slate-700 min-h-[2.6em] break-words">—</div>
+              <div class="text-xs font-black tracking-wider" style="color:var(--ib)">隊伍 B</div>
+              <div id="inline-score-b" class="inline-score font-black leading-none tabular-nums my-1" style="color:var(--ib)">0</div>
+              <div id="inline-players-b" class="inline-text text-[13px] sm:text-sm font-bold min-h-[2.6em] break-words">—</div>
               <!-- ＋－按鈕（維持原樣） -->
               <div class="sbv flex gap-2 w-full mt-2">
                 <button onclick="event.stopPropagation(); adjustScore('B', -1)" class="sb-btn sb-minus flex-1 h-10 rounded-xl flex items-center justify-center text-2xl font-black active:scale-95">−</button>
@@ -537,7 +555,7 @@
       <!-- 輪轉控制按鈕區：一鍵自動輪轉 + 兩步驟分步教學 -->
       <div class="flex flex-col gap-2">
         <button id="btn-finish-match" onclick="completeCurrentMatchOneClick()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black text-sm sm:text-base shadow-md shadow-emerald-500/20 active:scale-[0.99] transition flex items-center justify-center gap-2">
-          <span>結束本場並執行雙排交錯輪轉</span>
+          <span>結束本場並換下兩隊上場</span>
         </button>
 
         <!-- 兩步驟分步教學按鈕列 -->
@@ -1441,6 +1459,10 @@
       document.getElementById('score-input-b').value = 0;
       syncInlineScoreboard();
 
+      try {
+        const t = localStorage.getItem(SB_THEME_KEY);
+        applyInlineTheme(t === 'night' ? 'night' : 'day');
+      } catch (e) { applyInlineTheme('day'); }
       applySpeedUI();
       appState.matchStartTime = Date.now();
       renderAllDashboard();
@@ -1578,7 +1600,7 @@
       const teams = isTeamsMode();
       document.querySelector('#btn-step1-split span').textContent = teams ? '1️⃣ 兩隊下場（排到隊尾）' : '1️⃣ 拆對下場（飛向隊尾）';
       document.querySelector('#btn-step2-enter span').textContent = teams ? '2️⃣ 下兩隊進場' : '2️⃣ 排頭進場（組隊開打）';
-      document.querySelector('#btn-finish-match span').textContent = teams ? '✅ 結束本場並換下兩隊上場' : '✅ 結束本場並執行雙排交錯輪轉';
+      document.querySelector('#btn-finish-match span').textContent = teams ? '結束本場並換下兩隊上場' : '結束本場並換下兩隊上場';
 
       const stagePill = document.getElementById('stage-status-pill');
       if (isWaitingEnter) {
@@ -3025,10 +3047,26 @@
       document.getElementById('sb-theme-btn').textContent = theme === 'night' ? '☀️ 日間' : '🌙 夜間';
     }
 
+    // 主持人頁計分卡的日光／暗黑：與全螢幕計分表共用同一個偏好設定
+    function applyInlineTheme(theme) {
+      const card = document.getElementById('inline-card');
+      if (!card) return;
+      card.setAttribute('data-theme', theme);
+      const btn = document.getElementById('inline-theme-btn');
+      if (btn) btn.textContent = theme === 'night' ? '☀️' : '🌙';
+    }
+    function toggleInlineTheme() {
+      const cur = document.getElementById('inline-card').getAttribute('data-theme');
+      const next = cur === 'night' ? 'day' : 'night';
+      applyInlineTheme(next);
+      applyScoreboardTheme(next);
+      try { localStorage.setItem(SB_THEME_KEY, next); } catch (e) { /* ignore */ }
+    }
     function toggleScoreboardTheme() {
       const current = document.getElementById('scoreboard-overlay').getAttribute('data-theme');
       const next = current === 'night' ? 'day' : 'night';
       applyScoreboardTheme(next);
+      applyInlineTheme(next);
       try { localStorage.setItem(SB_THEME_KEY, next); } catch (e) { /* ignore */ }
     }
 
