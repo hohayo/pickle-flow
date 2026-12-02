@@ -9,8 +9,10 @@
       --bg: #f8fafc; --card: #ffffff; --line: #e2e8f0; --text: #0f172a; --muted: #64748b;
       --a: #0284c7; --b: #ea580c; --ok: #059669; --warn: #d97706;
     }
+    :root { color-scheme: light; }
+    :root[data-theme="dark"] { color-scheme: dark; --bg: #0b1220; --card: #111a2e; --line: #1f2a44; --text: #e5edf8; --muted: #8a9ab5; --a: #38bdf8; --b: #fb923c; }
     @media (prefers-color-scheme: dark) {
-      :root { --bg: #0b1220; --card: #111a2e; --line: #1f2a44; --text: #e5edf8; --muted: #8a9ab5; }
+      :root:not([data-theme="light"]) { color-scheme: dark; --bg: #0b1220; --card: #111a2e; --line: #1f2a44; --text: #e5edf8; --muted: #8a9ab5; --a: #38bdf8; --b: #fb923c; }
     }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif; padding-bottom: env(safe-area-inset-bottom); }
@@ -23,6 +25,18 @@
     .credit { font-size: 10px; font-weight: 600; color: var(--muted); opacity: .8; margin-top: 2px; white-space: nowrap; }
     @media (min-width: 1024px) { .credit { font-size: 12px; } }
     header h1 { font-size: 17px; margin: 0; font-weight: 900; }
+    .head-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+    .icon-btn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; line-height: 1; padding: 0; }
+    .icon-btn:active { opacity: .7; }
+    .icon-btn svg { width: 18px; height: 18px; }
+    .meta .icon-btn { width: 30px; height: 30px; margin-left: 8px; flex-shrink: 0; }
+    .meta .grow { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
+    body.fs-lock { overflow: hidden; }
+    .scorecard.fs { position: fixed; inset: 0; z-index: 100; border-radius: 0; border: 0; display: flex; flex-direction: column; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom)); overflow: auto; }
+    .scorecard.fs .meta { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 16px; right: 16px; margin: 0; font-size: 14px; }
+    .scorecard.fs .score { font-size: min(34vw, 52vh); }
+    .scorecard.fs .team .tname { font-size: 16px; }
+    .scorecard.fs .players { font-size: clamp(16px, 3.2vw, 32px); }
     .status { font-size: 12px; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
     .dot.live { background: var(--ok); animation: pulse 1.6s infinite; }
@@ -76,7 +90,10 @@
         <div class="credit">© 2026 | Kyle, Chuang 小莊</div>
       </div>
     </div>
-    <div class="status"><span id="dot" class="dot"></span><span id="status-text">連線中…</span></div>
+    <div class="head-right">
+      <button id="theme-btn" class="icon-btn" type="button" aria-label="切換日光／暗黑模式" title="切換日光／暗黑模式"></button>
+      <div class="status"><span id="dot" class="dot"></span><span id="status-text">連線中…</span></div>
+    </div>
   </header>
   <main id="app"><div class="notice">載入中…</div></main>
 
@@ -108,6 +125,60 @@
     const joinNames = arr => (arr && arr.length ? arr.join(' & ') : '—');
     const safeColor = c => (/^#[0-9a-fA-F]{3,8}$/.test(c) ? c : '#64748b');
 
+    // ===== 佈景模式（日光／暗黑）=====
+    const themeBtn = document.getElementById('theme-btn');
+    const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    function currentTheme() {
+      return document.documentElement.getAttribute('data-theme') || (mq && mq.matches ? 'dark' : 'light');
+    }
+    function paintThemeBtn() {
+      const dark = currentTheme() === 'dark';
+      themeBtn.textContent = dark ? '☀️' : '🌙';
+      themeBtn.title = dark ? '切換為日光模式' : '切換為暗黑模式';
+    }
+    themeBtn.addEventListener('click', () => {
+      const next = currentTheme() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('pickle_watch_theme', next); } catch (e) {}
+      paintThemeBtn();
+    });
+    try {
+      const saved = localStorage.getItem('pickle_watch_theme');
+      if (saved === 'dark' || saved === 'light') document.documentElement.setAttribute('data-theme', saved);
+    } catch (e) {}
+    if (mq && mq.addEventListener) mq.addEventListener('change', paintThemeBtn);
+    paintThemeBtn();
+
+    // ===== 計分板全螢幕 =====
+    // iPhone Safari 不支援一般元素的全螢幕，所以以滿版覆蓋為主，支援的瀏覽器再額外進入真正的全螢幕
+    let fsOn = false;
+    const ICON_EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
+    const ICON_CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    function fsButton() {
+      const b = el('button', { class: 'icon-btn', type: 'button' });
+      b.innerHTML = fsOn ? ICON_CLOSE : ICON_EXPAND;
+      b.setAttribute('aria-label', fsOn ? '離開全螢幕' : '全螢幕觀看');
+      b.title = fsOn ? '離開全螢幕' : '全螢幕觀看';
+      b.addEventListener('click', () => setFs(!fsOn));
+      return b;
+    }
+    function setFs(on) {
+      fsOn = on;
+      document.body.classList.toggle('fs-lock', on);
+      const card = document.querySelector('.scorecard');
+      if (card) {
+        card.classList.toggle('fs', on);
+        const btn = card.querySelector('.icon-btn');
+        if (btn) { btn.innerHTML = on ? ICON_CLOSE : ICON_EXPAND; btn.title = on ? '離開全螢幕' : '全螢幕觀看'; btn.setAttribute('aria-label', btn.title); }
+      }
+      try {
+        if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+        else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      } catch (e) {}
+    }
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && fsOn) setFs(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && fsOn) setFs(false); });
+
     function render(v) {
       app.replaceChildren();
       if (!v || (v.status !== 'live' && v.status !== 'ended')) {
@@ -125,10 +196,13 @@
       }
 
       // 目前比分
-      if (!ended) app.append(el('section', { class: 'card' },
+      if (ended && fsOn) setFs(false);
+      if (!ended) app.append(el('section', { class: 'card scorecard' + (fsOn ? ' fs' : '') },
         el('div', { class: 'meta' },
-          el('span', {}, `第 ${v.matchNumber} 場・${v.target} 分制・${v.rule === 'FIRST_TO' ? '先到先贏' : '領先 2 分'}`),
-          el('span', { class: 'pill' + (v.waiting ? ' wait' : '') }, v.waiting ? '換場中' : '比賽進行中')),
+          el('div', { class: 'grow' },
+            el('span', {}, `第 ${v.matchNumber} 場・${v.target} 分制・${v.rule === 'FIRST_TO' ? '先到先贏' : '領先 2 分'}`),
+            el('span', { class: 'pill' + (v.waiting ? ' wait' : '') }, v.waiting ? '換場中' : '比賽進行中')),
+          fsButton()),
         el('div', { class: 'board' },
           el('div', { class: 'team a' }, el('div', { class: 'tname' }, '隊伍 A'), el('div', { class: 'score' }, v.score.a), el('div', { class: 'players' }, joinNames(v.court.a))),
           el('div', { class: 'vs' }, ':'),
