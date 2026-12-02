@@ -100,6 +100,8 @@
       --sb-divider: #000000;
       --sb-banner: rgba(255, 255, 255, 0.92);
     }
+    /* 計分卡內的 ＋／－ 按鈕沿用計分表的深色按鈕樣式 */
+    .sbv { --sb-fg: #ffffff; --sb-btn: #262626; --sb-btn-hover: #3a3a3a; --sb-btn-border: #525252; }
     .sb-bar { background: var(--sb-bar); border-bottom: 2px solid var(--sb-btn-border); }
     .sb-muted { color: var(--sb-muted); }
     .sb-chip { background: var(--sb-fg); color: var(--sb-bg); }
@@ -478,61 +480,50 @@
               <button onclick="quickSetScore(11, 9)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-[11px] font-black border border-slate-200 shadow-2xs transition">11:9</button>
               <button onclick="quickSetScore(7, 11)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 text-[11px] font-black border border-slate-200 shadow-2xs transition">7:11</button>
               <button onclick="quickSetScore(9, 11)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 text-[11px] font-black border border-slate-200 shadow-2xs transition">9:11</button>
-              <button id="btn-open-scoreboard" onclick="openScoreboard()" title="全螢幕計分板" aria-label="開啟全螢幕計分板" class="w-7 h-7 rounded-lg bg-slate-900 hover:bg-slate-700 text-white flex items-center justify-center transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V5a1 1 0 011-1h3M4 16v3a1 1 0 001 1h3M20 8V5a1 1 0 00-1-1h-3M20 16v3a1 1 0 01-1 1h-3" />
-                </svg>
-              </button>
             </div>
           </div>
 
-          <!-- Inline 計分板：兩個並排正方形 -->
-          <div class="relative mb-4 sm:max-w-sm sm:mx-auto">
+          <!-- Inline 計分板：比照觀戰頁的計分卡 -->
+          <div class="relative mb-4 sm:max-w-md sm:mx-auto">
           <!-- 勝利遮屏 -->
           <div id="inline-sb-banner" class="hidden absolute inset-0 rounded-2xl z-10 flex flex-col items-center justify-center gap-3 select-none" style="background:rgba(0,0,0,0.88);">
             <div id="inline-sb-text" class="text-center font-black leading-tight"></div>
             <button onclick="hideInlineSbBanner()" class="mt-1 px-4 py-2 rounded-xl text-white text-xs font-black transition" style="background:rgba(255,255,255,0.2)">✕ 關閉</button>
           </div>
-          <div class="flex gap-5 select-none">
-            <!-- 隊伍 A 正方形 -->
-            <div onclick="adjustScore('A', 1)"
-                 class="sb rounded-2xl overflow-hidden flex-1 relative flex flex-col cursor-pointer p-3"
-                 style="height:auto; aspect-ratio:1/1;">
-              <div class="absolute top-0 left-0 right-0 h-2 rounded-t-2xl" style="background:#0284c7"></div>
-              <!-- 隊名：頂部 -->
-              <div class="flex items-center gap-1.5 mt-1">
-                <span class="w-3 h-3 rounded-full flex-shrink-0" style="background:#0284c7"></span>
-                <span class="font-black text-sm tracking-wider" style="color:var(--sb-fg)">隊伍 A</span>
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm select-none">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span id="inline-meta" class="text-xs font-bold text-slate-500">第 1 場</span>
+                <span id="inline-pill" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">比賽進行中</span>
               </div>
-              <!-- 分數：中間放大 -->
-              <div class="flex-1 flex items-center justify-center">
-                <div id="inline-score-a" class="font-black leading-none tabular-nums" style="font-size:clamp(3rem,12vw,6rem); color:var(--sb-fg)">0</div>
-              </div>
-              <!-- ＋－按鈕：左右各一 -->
-              <div class="flex gap-2 w-full">
+              <button id="btn-open-scoreboard" onclick="openScoreboard()" title="全螢幕計分板" aria-label="開啟全螢幕計分板" class="w-8 h-8 flex-shrink-0 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 flex items-center justify-center transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V5a1 1 0 011-1h3M4 16v3a1 1 0 001 1h3M20 8V5a1 1 0 00-1-1h-3M20 16v3a1 1 0 01-1 1h-3" />
+                </svg>
+              </button>
+            </div>
+            <div class="grid items-start text-center gap-2" style="grid-template-columns: 1fr auto 1fr;">
+            <div onclick="adjustScore('A', 1)" class="cursor-pointer min-w-0">
+              <div class="text-xs font-black tracking-wider" style="color:#0284c7">隊伍 A</div>
+              <div id="inline-score-a" class="font-black leading-none tabular-nums my-1" style="font-size:clamp(3.5rem,18vw,6rem); color:#0284c7">0</div>
+              <div id="inline-players-a" class="text-[13px] sm:text-sm font-bold text-slate-700 min-h-[2.6em] break-words">—</div>
+              <!-- ＋－按鈕（維持原樣） -->
+              <div class="sbv flex gap-2 w-full mt-2">
                 <button onclick="event.stopPropagation(); adjustScore('A', -1)" class="sb-btn sb-minus flex-1 h-10 rounded-xl flex items-center justify-center text-2xl font-black active:scale-95">−</button>
                 <button onclick="event.stopPropagation(); adjustScore('A', 1)" class="sb-plus flex-1 h-10 rounded-xl flex items-center justify-center text-2xl font-black text-white active:scale-95" style="background:#0284c7">+</button>
               </div>
             </div>
-            <!-- 隊伍 B 正方形 -->
-            <div onclick="adjustScore('B', 1)"
-                 class="sb rounded-2xl overflow-hidden flex-1 relative flex flex-col cursor-pointer p-3"
-                 style="height:auto; aspect-ratio:1/1;">
-              <div class="absolute top-0 left-0 right-0 h-2 rounded-t-2xl" style="background:#ea580c"></div>
-              <!-- 隊名：頂部 -->
-              <div class="flex items-center gap-1.5 mt-1">
-                <span class="w-3 h-3 rounded-full flex-shrink-0" style="background:#ea580c"></span>
-                <span class="font-black text-sm tracking-wider" style="color:var(--sb-fg)">隊伍 B</span>
-              </div>
-              <!-- 分數：中間放大 -->
-              <div class="flex-1 flex items-center justify-center">
-                <div id="inline-score-b" class="font-black leading-none tabular-nums" style="font-size:clamp(3rem,12vw,6rem); color:var(--sb-fg)">0</div>
-              </div>
-              <!-- ＋－按鈕：左右各一 -->
-              <div class="flex gap-2 w-full">
+              <div class="text-slate-400 font-black text-2xl pt-8">:</div>
+            <div onclick="adjustScore('B', 1)" class="cursor-pointer min-w-0">
+              <div class="text-xs font-black tracking-wider" style="color:#ea580c">隊伍 B</div>
+              <div id="inline-score-b" class="font-black leading-none tabular-nums my-1" style="font-size:clamp(3.5rem,18vw,6rem); color:#ea580c">0</div>
+              <div id="inline-players-b" class="text-[13px] sm:text-sm font-bold text-slate-700 min-h-[2.6em] break-words">—</div>
+              <!-- ＋－按鈕（維持原樣） -->
+              <div class="sbv flex gap-2 w-full mt-2">
                 <button onclick="event.stopPropagation(); adjustScore('B', -1)" class="sb-btn sb-minus flex-1 h-10 rounded-xl flex items-center justify-center text-2xl font-black active:scale-95">−</button>
                 <button onclick="event.stopPropagation(); adjustScore('B', 1)" class="sb-plus flex-1 h-10 rounded-xl flex items-center justify-center text-2xl font-black text-white active:scale-95" style="background:#ea580c">+</button>
               </div>
+            </div>
             </div>
           </div>
           </div><!-- /inline-sb wrapper -->
@@ -1558,9 +1549,24 @@
       return appState.players.find(p => p.id === id) || { id, name: '未知', color: '#64748b', active: false };
     }
 
+    function renderInlineBoardMeta() {
+      const meta = document.getElementById('inline-meta');
+      if (!meta) return;
+      meta.textContent = `第 ${appState.matchNumber} 場・${ruleLabel()}`;
+      const waiting = appState.stepStage === 'WAITING_ENTER';
+      const pill = document.getElementById('inline-pill');
+      pill.textContent = waiting ? '換場中' : '比賽進行中';
+      pill.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full ' +
+        (waiting ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700');
+      const names = ids => ids.length ? ids.map(id => getPlayerById(id).name).join(' & ') : '—';
+      document.getElementById('inline-players-a').textContent = names(appState.courtA);
+      document.getElementById('inline-players-b').textContent = names(appState.courtB);
+    }
+
     function renderAllDashboard() {
       document.getElementById('live-match-badge').textContent = `第 ${appState.matchNumber} 場`;
       syncMenuUI();
+      renderInlineBoardMeta();
 
       // 更新兩步驟與一鍵按鈕狀態
       const isWaitingEnter = appState.stepStage === 'WAITING_ENTER';
