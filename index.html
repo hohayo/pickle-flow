@@ -163,6 +163,9 @@
     @media (max-width: 1023px) {
       #toast-container { top: auto !important; bottom: calc(4rem + env(safe-area-inset-bottom) + 12px); left: 12px; right: 76px !important; align-items: flex-start; }
     }
+    /* 賽事結束：鎖定球場與排隊，只留戰績 */
+    .session-ended #dash-left { display: none !important; }
+    .session-ended #panel-stats { display: flex !important; grid-column: 1 / -1; }
     .mnav-btn { color: #94a3b8; }
     .mnav-btn.active { color: #059669; }
     .mnav-btn .mnav-dot {
@@ -200,20 +203,23 @@
       <div id="header-actions" class="hidden items-center gap-2">
         <!-- 桌機 -->
         <div class="hidden lg:flex items-center gap-2">
-          <button onclick="openRosterModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm transition flex items-center gap-1.5">
+          <button data-live-only onclick="openRosterModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm transition flex items-center gap-1.5">
             <span>👥</span> 球友增減
           </button>
-          <button id="btn-smart-pairing" onclick="toggleSmartPairing()" role="switch" aria-checked="false" title="優先安排尚未搭檔過的組合" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold border border-slate-200 transition flex items-center gap-2">
+          <button data-live-only id="btn-smart-pairing" onclick="toggleSmartPairing()" role="switch" aria-checked="false" title="優先安排尚未搭檔過的組合" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold border border-slate-200 transition flex items-center gap-2">
             <span>🧠</span> <span id="smart-pairing-label">智慧配對</span>
             <span class="sp-switch" data-sp-switch></span>
           </button>
-          <button id="btn-undo" onclick="undoLastMatch()" disabled class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-amber-700 text-xs font-bold border border-amber-300 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5">
+          <button data-live-only id="btn-undo" onclick="undoLastMatch()" disabled class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-amber-700 text-xs font-bold border border-amber-300 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5">
             <span>↩</span> 撤銷上一場
           </button>
           <div class="w-px h-6 bg-slate-200 mx-1"></div>
           <div class="relative">
             <button id="btn-more" onclick="toggleMoreMenu(event)" aria-label="更多" class="w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-600 font-black border border-slate-200 transition">⋯</button>
-            <div id="more-menu" class="hidden absolute right-0 mt-2 w-40 bg-white border border-slate-200 rounded-xl shadow-xl p-1 z-50">
+            <div id="more-menu" class="hidden absolute right-0 mt-2 w-44 bg-white border border-slate-200 rounded-xl shadow-xl p-1 z-50">
+              <button data-live-only onclick="closeMoreMenu(); openEndSessionModal()" class="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100 flex items-center gap-2"><span>🏁</span> 結束賽事</button>
+              <button data-ended-only onclick="closeMoreMenu(); resumeSession()" class="hidden w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2"><span>▶</span> 恢復比賽</button>
+              <div class="my-1 border-t border-slate-100"></div>
               <button onclick="closeMoreMenu(); confirmResetApp()" class="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2"><span>↺</span> 重新開賽</button>
             </div>
           </div>
@@ -232,18 +238,26 @@
     <div class="absolute inset-0 bg-slate-900/50" onclick="closeMenuSheet()"></div>
     <div class="absolute left-0 right-0 bottom-0 bg-white rounded-t-3xl shadow-2xl px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <div class="w-10 h-1 rounded-full bg-slate-300 mx-auto mb-3"></div>
-      <button onclick="closeMenuSheet(); openRosterModal()" class="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-emerald-600 active:bg-emerald-700 text-white text-left">
+      <button data-live-only onclick="closeMenuSheet(); openRosterModal()" class="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-emerald-600 active:bg-emerald-700 text-white text-left">
         <span class="text-xl">👥</span>
         <span class="flex-1"><span class="block text-sm font-black">球友增減</span><span class="block text-[11px] opacity-90">新增、離開、綁定固定搭檔</span></span>
       </button>
-      <button onclick="toggleSmartPairing()" role="switch" id="sheet-sp" aria-checked="false" class="mt-2 w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-50 active:bg-slate-100 border border-slate-200 text-left">
+      <button data-live-only onclick="toggleSmartPairing()" role="switch" id="sheet-sp" aria-checked="false" class="mt-2 w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-50 active:bg-slate-100 border border-slate-200 text-left">
         <span class="text-xl">🧠</span>
         <span class="flex-1"><span class="block text-sm font-black text-slate-800">智慧配對</span><span class="block text-[11px] text-slate-500">優先安排尚未搭檔過的組合</span></span>
         <span class="sp-switch" data-sp-switch></span>
       </button>
-      <button id="sheet-undo" onclick="closeMenuSheet(); undoLastMatch()" disabled class="mt-2 w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-50 active:bg-amber-50 border border-slate-200 text-left disabled:opacity-50">
+      <button data-live-only id="sheet-undo" onclick="closeMenuSheet(); undoLastMatch()" disabled class="mt-2 w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-50 active:bg-amber-50 border border-slate-200 text-left disabled:opacity-50">
         <span class="text-xl">↩</span>
         <span class="flex-1"><span class="block text-sm font-black text-slate-800">撤銷上一場</span><span id="sheet-undo-desc" class="block text-[11px] text-slate-500">尚無已完成的場次</span></span>
+      </button>
+      <button data-live-only onclick="closeMenuSheet(); openEndSessionModal()" class="mt-2 w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-50 active:bg-slate-100 border border-slate-200 text-left">
+        <span class="text-xl">🏁</span>
+        <span class="flex-1"><span class="block text-sm font-black text-slate-800">結束賽事</span><span class="block text-[11px] text-slate-500">鎖定比賽並顯示最終戰績</span></span>
+      </button>
+      <button data-ended-only onclick="closeMenuSheet(); resumeSession()" class="hidden mt-2 w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-emerald-600 active:bg-emerald-700 text-white text-left">
+        <span class="text-xl">▶</span>
+        <span class="flex-1"><span class="block text-sm font-black">恢復比賽</span><span class="block text-[11px] opacity-90">回到進行中，戰績不會清除</span></span>
       </button>
       <div class="my-3 border-t border-dashed border-slate-200"></div>
       <button onclick="closeMenuSheet(); confirmResetApp()" class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-rose-600 active:bg-rose-50 text-left">
@@ -371,8 +385,20 @@
   <!-- ==================== 視圖 2：主賽場與數據分析儀表板 (Main App) ==================== -->
   <main id="view-dashboard" class="hidden flex-1 w-full px-4 sm:px-6 lg:px-8 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
 
+    <!-- 賽事結束橫幅 -->
+    <div id="ended-banner" class="hidden lg:col-span-12 rounded-3xl p-5 bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-lg">
+      <div class="text-xs font-bold opacity-90">🏁 賽事已結束</div>
+      <div id="ended-champion" class="text-2xl sm:text-3xl font-black mt-1 break-words"></div>
+      <div id="ended-summary" class="text-xs sm:text-sm opacity-90 mt-1"></div>
+      <div class="flex flex-wrap gap-2 mt-4">
+        <button onclick="resumeSession()" class="px-4 py-2 rounded-xl bg-white text-emerald-700 text-xs font-black">▶ 恢復比賽</button>
+        <button onclick="confirmResetApp()" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/30">↺ 重新開賽</button>
+      </div>
+      <p class="text-[11px] opacity-80 mt-3">下方可複製 LINE 戰報或匯出 CSV。</p>
+    </div>
+
     <!-- 左側區塊：翡翠綠主球場、比分錄入、兩步驟動畫與雙排排隊區 (佔 7 欄) -->
-    <section class="lg:col-span-7 flex flex-col gap-4">
+    <section id="dash-left" class="lg:col-span-7 flex flex-col gap-4">
 
       <!-- 球場與即時比分面板 -->
       <div id="panel-court" class="bg-white border border-[#e2e8f0] rounded-3xl p-4 sm:p-5 shadow-md shadow-slate-200/50">
@@ -847,6 +873,19 @@
   </div>
 
   <!-- ==================== 彈窗 3：重新開賽確認 (Reset Confirm Modal) ==================== -->
+  <div id="modal-end-session" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center">
+      <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl mx-auto mb-3">🏁</div>
+      <h3 class="text-lg font-black text-slate-900 mb-1">結束所有賽事？</h3>
+      <p class="text-xs text-slate-500 mb-3">結束後會鎖定比賽並顯示最終戰績，戰績不會清除，之後仍可「恢復比賽」。</p>
+      <p id="end-session-warning" class="hidden text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3"></p>
+      <div class="grid grid-cols-2 gap-2.5 mt-2">
+        <button onclick="closeEndSessionModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">回去比賽</button>
+        <button onclick="executeEndSession()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs transition">確定結束</button>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-reset-confirm" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white border border-slate-200 rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center">
       <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mx-auto mb-3">⚠️</div>
@@ -981,7 +1020,9 @@
       });
       return {
         v: 1,
-        status: 'live',
+        status: appState.ended ? 'ended' : 'live',
+        total: appState.matches.length,
+        champions: appState.ended ? getChampions().map(p => p.name) : [],
         target: appState.targetScore,
         rule: getWinRule(),
         matchNumber: appState.matchNumber,
@@ -1357,6 +1398,7 @@
         view: 'DASHBOARD',
         targetScore: appState.targetScore || 11,
         winRule: getWinRule(),
+        ended: false,
         rotationMode,
         pairs,
         teamQueue,
@@ -1411,6 +1453,7 @@
       applySpeedUI();
       appState.matchStartTime = Date.now();
       renderAllDashboard();
+      applyEndedUI();
       publishLive();
     }
 
@@ -2839,6 +2882,75 @@
       showToast('已匯出 CSV 戰績表！', 'success');
     }
 
+    // ==================== 結束賽事 / 恢復比賽 ====================
+    function getChampions() {
+      const rows = Object.values(computePlayerStats()).filter(p => p.games > 0);
+      if (!rows.length) return [];
+      const key = p => [p.wins, p.winRate, p.diff];
+      const cmp = (a, b) => b.wins - a.wins || b.winRate - a.winRate || b.diff - a.diff;
+      rows.sort(cmp);
+      const top = key(rows[0]).join();
+      return rows.filter(p => key(p).join() === top);
+    }
+
+    function applyEndedUI() {
+      const ended = !!appState.ended;
+      const dash = document.getElementById('view-dashboard');
+      dash.classList.toggle('session-ended', ended);
+      document.getElementById('ended-banner').classList.toggle('hidden', !ended);
+      document.querySelectorAll('[data-live-only]').forEach(el => el.classList.toggle('hidden', ended));
+      document.querySelectorAll('[data-ended-only]').forEach(el => el.classList.toggle('hidden', !ended));
+      if (window._vantApp) window._vantApp.inDashboard = !ended; // 結束後隱藏底部 TabBar
+      if (ended) {
+        const champs = getChampions();
+        document.getElementById('ended-champion').textContent = champs.length
+          ? '🏆 冠軍：' + champs.map(p => p.name).join('、')
+          : '尚無完成的比賽';
+        const players = appState.players.filter(p => p.active || computePlayerStats()[p.id].games > 0).length;
+        document.getElementById('ended-summary').textContent = `共 ${appState.matches.length} 場・${players} 位球友` +
+          (champs.length ? `・${champs[0].wins} 勝 ${champs[0].losses} 敗` : '');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        setMobileTab(_mobileTab === 'stats' ? 'stats' : 'court');
+      }
+    }
+
+    function openEndSessionModal() {
+      const a = parseInt(document.getElementById('score-input-a').value, 10) || 0;
+      const b = parseInt(document.getElementById('score-input-b').value, 10) || 0;
+      const warn = document.getElementById('end-session-warning');
+      const inProgress = appState.stepStage === 'PLAYING' && (a > 0 || b > 0);
+      warn.classList.toggle('hidden', !inProgress);
+      if (inProgress) warn.textContent = `第 ${appState.matchNumber} 場尚未記錄（目前 ${a}:${b}），結束後這場不會計入戰績。若要記錄，請先回去結束本場。`;
+      document.getElementById('modal-end-session').classList.remove('hidden');
+    }
+    function closeEndSessionModal() {
+      document.getElementById('modal-end-session').classList.add('hidden');
+    }
+
+    function executeEndSession() {
+      closeEndSessionModal();
+      if (isScoreboardOpen()) closeScoreboard();
+      document.getElementById('score-input-a').value = 0;
+      document.getElementById('score-input-b').value = 0;
+      hideInlineSbBanner();
+      appState.ended = true;
+      appState.endedAt = Date.now();
+      syncInlineScoreboard();
+      saveState();
+      applyEndedUI();
+      showToast('賽事已結束，這是最終戰績 🏁', 'success');
+    }
+
+    function resumeSession() {
+      appState.ended = false;
+      appState.endedAt = null;
+      saveState();
+      applyEndedUI();
+      renderAllDashboard();
+      showToast('已恢復比賽', 'info');
+    }
+
     // ==================== 重置確認與工具函式 ====================
     function confirmResetApp() {
       document.getElementById('modal-reset-confirm').classList.remove('hidden');
@@ -2851,6 +2963,9 @@
     function executeResetApp() {
       localStorage.removeItem(STORAGE_KEY);
       appState.view = 'SETUP';
+      appState.ended = false;
+      document.getElementById('view-dashboard').classList.remove('session-ended');
+      document.getElementById('ended-banner').classList.add('hidden');
       publishLive();
       closeResetModal();
       document.getElementById('view-dashboard').classList.add('hidden');

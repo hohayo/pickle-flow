@@ -60,6 +60,10 @@
     .match .no { color: var(--muted); font-size: 11px; }
     .match .win { color: var(--ok); }
     .match .sc { font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ended { background: linear-gradient(135deg, #059669, #065f46); color: #fff; border: 0; }
+    .ended .k { font-size: 12px; font-weight: 700; opacity: .9; }
+    .ended .champ { font-size: clamp(22px, 7vw, 32px); font-weight: 900; margin-top: 4px; word-break: break-word; }
+    .ended .sum { font-size: 12px; opacity: .9; margin-top: 4px; }
     .notice { text-align: center; padding: 60px 16px; color: var(--muted); font-weight: 700; }
   </style>
 </head>
@@ -106,13 +110,22 @@
 
     function render(v) {
       app.replaceChildren();
-      if (!v || v.status !== 'live') {
+      if (!v || (v.status !== 'live' && v.status !== 'ended')) {
         app.append(el('div', { class: 'notice' }, v && v.status === 'setup' ? '主持人尚未開賽，開賽後這裡會自動更新。' : '找不到這個賽事，請重新掃描 QR Code。'));
         return;
       }
 
+      const ended = v.status === 'ended';
+      if (ended) {
+        const champs = v.champions || [];
+        app.append(el('section', { class: 'card ended' },
+          el('div', { class: 'k' }, '🏁 賽事已結束'),
+          el('div', { class: 'champ' }, champs.length ? '🏆 冠軍：' + champs.join('、') : '尚無完成的比賽'),
+          el('div', { class: 'sum' }, `共 ${v.total != null ? v.total : v.recent.length} 場・以下為最終戰績`)));
+      }
+
       // 目前比分
-      app.append(el('section', { class: 'card' },
+      if (!ended) app.append(el('section', { class: 'card' },
         el('div', { class: 'meta' },
           el('span', {}, `第 ${v.matchNumber} 場・${v.target} 分制・${v.rule === 'FIRST_TO' ? '先到先贏' : '領先 2 分'}`),
           el('span', { class: 'pill' + (v.waiting ? ' wait' : '') }, v.waiting ? '換場中' : '比賽進行中')),
@@ -124,7 +137,7 @@
       // 排隊
       const qcol = (title, list) => el('div', { class: 'qcol' }, el('h3', {}, title),
         list.length ? list.map((n, i) => el('div', { class: 'chip' }, el('i', {}, i + 1), n)) : el('div', { class: 'empty' }, '—'));
-      app.append(el('section', { class: 'card' }, el('h2', {}, '場邊排隊'),
+      if (!ended) app.append(el('section', { class: 'card' }, el('h2', {}, '場邊排隊'),
         v.teams ? el('div', { class: 'queues one' }, qcol('依序上場', v.left))
                 : el('div', { class: 'queues' }, qcol('左排', v.left), qcol('右排', v.right))));
 
