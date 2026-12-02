@@ -154,6 +154,15 @@
       .mobile-tab-hidden { display: none !important; }
       #view-dashboard { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
     }
+    .sp-switch { position: relative; width: 34px; height: 20px; border-radius: 999px; background: #cbd5e1; flex-shrink: 0; transition: background .15s; display: inline-block; }
+    .sp-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .15s; }
+    .sp-on .sp-switch, .sp-switch.sp-on { background: #7c3aed; }
+    .sp-on .sp-switch::after, .sp-switch.sp-on::after { transform: translateX(14px); }
+    #toast-container.has-action { pointer-events: none; }
+    #toast-container .toast-action { pointer-events: auto; }
+    @media (max-width: 1023px) {
+      #toast-container { top: auto !important; bottom: calc(4rem + env(safe-area-inset-bottom) + 12px); left: 12px; right: 76px !important; align-items: flex-start; }
+    }
     .mnav-btn { color: #94a3b8; }
     .mnav-btn.active { color: #059669; }
     .mnav-btn .mnav-dot {
@@ -170,39 +179,80 @@
 
   <!-- 頂部導覽列 -->
   <header class="bg-white/95 backdrop-blur border-b border-[#e2e8f0] sticky top-0 z-40 shadow-sm">
-    <div class="w-full px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-16 h-16 rounded-2xl overflow-hidden shadow-md shadow-emerald-500/20 flex-shrink-0" id="header-logo-wrap">
+    <div class="w-full px-4 sm:px-6 lg:px-8 py-2 lg:py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 lg:gap-3 min-w-0">
+        <div class="w-10 h-10 lg:w-16 lg:h-16 rounded-xl lg:rounded-2xl overflow-hidden shadow-md shadow-emerald-500/20 flex-shrink-0" id="header-logo-wrap">
           <img id="header-logo-img" src="images/monkey_pickle_00001.jpg" alt="匹克球" class="w-full h-full object-cover" />
         </div>
-        <div>
-          <h1 class="text-2xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900 flex items-center gap-2">
+        <div class="min-w-0">
+          <h1 class="text-lg lg:text-3xl font-black tracking-tight text-slate-900 flex items-center gap-2 whitespace-nowrap">
             匹克球輪轉競賽
-            <span id="header-target-badge" class="hidden sm:inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span id="header-target-badge" class="inline-block text-[11px] lg:text-xs font-bold px-2 lg:px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
               11 分制
             </span>
           </h1>
-          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">雙排交錯強制拆對・即時比分與多維度戰績分析</p>
+          <p class="hidden lg:block text-sm text-slate-500 mt-0.5">雙排交錯強制拆對・即時比分與多維度戰績分析</p>
         </div>
       </div>
 
-      <!-- 頂部功能按鈕群 -->
-      <div id="header-actions" class="hidden flex-wrap items-center gap-2">
-        <button onclick="openRosterModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 transition flex items-center gap-1.5">
-          <span>👥</span> 球友增減
-        </button>
-        <button id="btn-smart-pairing" onclick="toggleSmartPairing()" class="px-3 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-bold border border-violet-200 transition flex items-center gap-1.5">
-          <span>🧠</span> <span id="smart-pairing-label">智慧配對：關</span>
-        </button>
-        <button id="btn-undo" onclick="undoLastMatch()" disabled class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold border border-amber-200 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5">
-          <span>↩</span> 撤銷上一場
-        </button>
-        <button onclick="confirmResetApp()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold border border-rose-200 transition flex items-center gap-1.5">
-          <span>↺</span> 重新開賽
+      <!-- 頂部功能區：桌機直接展開、手機收進「選單」底部面板 -->
+      <div id="header-actions" class="hidden items-center gap-2">
+        <!-- 桌機 -->
+        <div class="hidden lg:flex items-center gap-2">
+          <button onclick="openRosterModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm transition flex items-center gap-1.5">
+            <span>👥</span> 球友增減
+          </button>
+          <button id="btn-smart-pairing" onclick="toggleSmartPairing()" role="switch" aria-checked="false" title="優先安排尚未搭檔過的組合" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold border border-slate-200 transition flex items-center gap-2">
+            <span>🧠</span> <span id="smart-pairing-label">智慧配對</span>
+            <span class="sp-switch" data-sp-switch></span>
+          </button>
+          <button id="btn-undo" onclick="undoLastMatch()" disabled class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-amber-700 text-xs font-bold border border-amber-300 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5">
+            <span>↩</span> 撤銷上一場
+          </button>
+          <div class="w-px h-6 bg-slate-200 mx-1"></div>
+          <div class="relative">
+            <button id="btn-more" onclick="toggleMoreMenu(event)" aria-label="更多" class="w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-600 font-black border border-slate-200 transition">⋯</button>
+            <div id="more-menu" class="hidden absolute right-0 mt-2 w-40 bg-white border border-slate-200 rounded-xl shadow-xl p-1 z-50">
+              <button onclick="closeMoreMenu(); confirmResetApp()" class="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2"><span>↺</span> 重新開賽</button>
+            </div>
+          </div>
+        </div>
+        <!-- 手機 -->
+        <button onclick="openMenuSheet()" aria-label="選單" class="lg:hidden relative h-9 px-3 rounded-xl bg-slate-100 active:bg-slate-200 text-slate-700 text-xs font-black border border-slate-200 flex items-center gap-1.5">
+          <span class="text-base leading-none">☰</span> 選單
+          <span data-sp-dot class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-violet-500 ring-2 ring-white"></span>
         </button>
       </div>
     </div>
   </header>
+
+  <!-- 手機底部選單面板 -->
+  <div id="menu-sheet" class="hidden fixed inset-0 z-[60]" aria-hidden="true">
+    <div class="absolute inset-0 bg-slate-900/50" onclick="closeMenuSheet()"></div>
+    <div class="absolute left-0 right-0 bottom-0 bg-white rounded-t-3xl shadow-2xl px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div class="w-10 h-1 rounded-full bg-slate-300 mx-auto mb-3"></div>
+      <button onclick="closeMenuSheet(); openRosterModal()" class="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-emerald-600 active:bg-emerald-700 text-white text-left">
+        <span class="text-xl">👥</span>
+        <span class="flex-1"><span class="block text-sm font-black">球友增減</span><span class="block text-[11px] opacity-90">新增、離開、綁定固定搭檔</span></span>
+      </button>
+      <button onclick="toggleSmartPairing()" role="switch" id="sheet-sp" aria-checked="false" class="mt-2 w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-50 active:bg-slate-100 border border-slate-200 text-left">
+        <span class="text-xl">🧠</span>
+        <span class="flex-1"><span class="block text-sm font-black text-slate-800">智慧配對</span><span class="block text-[11px] text-slate-500">優先安排尚未搭檔過的組合</span></span>
+        <span class="sp-switch" data-sp-switch></span>
+      </button>
+      <button id="sheet-undo" onclick="closeMenuSheet(); undoLastMatch()" disabled class="mt-2 w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-50 active:bg-amber-50 border border-slate-200 text-left disabled:opacity-50">
+        <span class="text-xl">↩</span>
+        <span class="flex-1"><span class="block text-sm font-black text-slate-800">撤銷上一場</span><span id="sheet-undo-desc" class="block text-[11px] text-slate-500">尚無已完成的場次</span></span>
+      </button>
+      <div class="my-3 border-t border-dashed border-slate-200"></div>
+      <button onclick="closeMenuSheet(); confirmResetApp()" class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-rose-600 active:bg-rose-50 text-left">
+        <span class="text-xl">↺</span>
+        <span class="text-sm font-black">重新開賽</span>
+        <span class="text-[11px] text-rose-400 ml-auto">清除所有資料</span>
+      </button>
+      <button onclick="closeMenuSheet()" class="mt-1 w-full py-3 rounded-2xl text-sm font-bold text-slate-500 active:bg-slate-100">取消</button>
+    </div>
+  </div>
 
   <!-- ==================== 視圖 1：開賽名單設定精靈 (Setup Wizard) ==================== -->
   <section id="view-setup" class="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
@@ -482,6 +532,10 @@
               <span id="queue-total-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">場下 6 人</span>
             </h3>
             <p id="queue-desc" class="text-[11px] text-slate-500 mt-0.5">每場結束後：勝隊拆入左右隊尾、敗隊拆入左右隊尾；下場由左右排頭前 2 人組隊進場</p>
+          </div>
+          <div class="w-full flex flex-wrap items-center gap-2 lg:hidden">
+            <button onclick="openRosterModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-1.5"><span>👥</span> 球友增減</button>
+            <button id="queue-sp" onclick="toggleSmartPairing()" role="switch" aria-checked="false" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 text-xs font-bold border border-slate-200 flex items-center gap-2"><span>🧠</span> 智慧配對<span class="sp-switch" data-sp-switch></span></button>
           </div>
           <div id="next-up-preview" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800">
             下一場預告：載入中...
@@ -839,7 +893,7 @@
     let setupPairs = []; // 拆對輪轉模式的部分固定搭檔：[[名單索引, 名單索引], ...]
 
     // ==================== Toast 訊息提示 ====================
-    function showToast(msg, type = 'info') {
+    function showToast(msg, type = 'info', action = null, duration = 2600) {
       const container = document.getElementById('toast-container');
       const el = document.createElement('div');
       const colors = {
@@ -848,14 +902,24 @@
         error: 'bg-rose-600 text-white border-rose-700',
         info: 'bg-slate-800 text-white border-slate-900'
       };
-      el.className = `px-4 py-2.5 rounded-xl border shadow-lg text-xs font-bold transition-all duration-300 transform translate-y-0 opacity-100 ${colors[type] || colors.info}`;
-      el.textContent = msg;
-      container.appendChild(el);
-
-      setTimeout(() => {
+      el.className = `px-4 py-2.5 rounded-xl border shadow-lg text-xs font-bold transition-all duration-300 transform translate-y-0 opacity-100 flex items-center gap-3 ${colors[type] || colors.info}`;
+      const text = document.createElement('span');
+      text.textContent = msg;
+      el.appendChild(text);
+      const remove = () => {
         el.classList.add('opacity-0', '-translate-y-2');
         setTimeout(() => el.remove(), 300);
-      }, 2600);
+      };
+      if (action) {
+        const b = document.createElement('button');
+        b.className = 'toast-action px-2.5 py-1 rounded-lg bg-white/25 hover:bg-white/35 font-black whitespace-nowrap';
+        b.textContent = action.label;
+        b.onclick = () => { remove(); action.onClick(); };
+        el.appendChild(b);
+      }
+      container.appendChild(el);
+      setTimeout(remove, duration);
+      return el;
     }
 
     // ==================== LocalStorage 存取 ====================
@@ -1231,15 +1295,8 @@
     }
     function toggleSmartPairing() {
       appState.smartPairing = !appState.smartPairing;
-      const label = document.getElementById('smart-pairing-label');
-      const btn = document.getElementById('btn-smart-pairing');
-      if (label) label.textContent = appState.smartPairing ? '智慧配對：開' : '智慧配對：關';
-      if (btn) {
-        btn.className = appState.smartPairing
-          ? 'px-3 py-1.5 rounded-xl bg-violet-600 text-white text-xs font-black border border-violet-600 transition flex items-center gap-1.5'
-          : 'px-3 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-bold border border-violet-200 transition flex items-center gap-1.5';
-      }
       saveState();
+      syncMenuUI();
       showToast(
         appState.smartPairing
           ? '🧠 智慧配對已開啟：自動優先選擇尚未搭檔的組合'
@@ -1247,6 +1304,50 @@
         appState.smartPairing ? 'success' : 'info'
       );
     }
+
+    // 同步所有「智慧配對 / 撤銷」入口的狀態（header、手機選單、排隊分頁）
+    function syncMenuUI() {
+      const on = !!appState.smartPairing;
+      document.querySelectorAll('[data-sp-switch]').forEach(el => el.classList.toggle('sp-on', on));
+      document.querySelectorAll('[data-sp-dot]').forEach(el => el.classList.toggle('hidden', !on));
+      ['btn-smart-pairing', 'sheet-sp', 'queue-sp'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute('aria-checked', String(on));
+      });
+      const n = appState.undoStack.length;
+      const undo = document.getElementById('btn-undo');
+      if (undo) undo.disabled = n === 0;
+      const su = document.getElementById('sheet-undo');
+      if (su) su.disabled = n === 0;
+      const sd = document.getElementById('sheet-undo-desc');
+      if (sd) {
+        sd.textContent = n === 0
+          ? '尚無已完成的場次'
+          : `回到第 ${appState.undoStack[n - 1].matchNumber} 場開始前`;
+      }
+    }
+
+    function openMenuSheet() {
+      syncMenuUI();
+      const el = document.getElementById('menu-sheet');
+      el.classList.remove('hidden');
+      el.setAttribute('aria-hidden', 'false');
+    }
+    function closeMenuSheet() {
+      const el = document.getElementById('menu-sheet');
+      el.classList.add('hidden');
+      el.setAttribute('aria-hidden', 'true');
+    }
+    function toggleMoreMenu(e) {
+      e.stopPropagation();
+      document.getElementById('more-menu').classList.toggle('hidden');
+    }
+    function closeMoreMenu() {
+      const m = document.getElementById('more-menu');
+      if (m) m.classList.add('hidden');
+    }
+    document.addEventListener('click', closeMoreMenu);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenuSheet(); closeMoreMenu(); } });
     function setAnimSpeed(mode) {
       appState.animSpeed = mode;
       saveState();
@@ -1275,7 +1376,7 @@
 
     function renderAllDashboard() {
       document.getElementById('live-match-badge').textContent = `第 ${appState.matchNumber} 場`;
-      document.getElementById('btn-undo').disabled = appState.undoStack.length === 0;
+      syncMenuUI();
 
       // 更新兩步驟與一鍵按鈕狀態
       const isWaitingEnter = appState.stepStage === 'WAITING_ENTER';
@@ -1922,7 +2023,8 @@
       syncInlineScoreboard();
 
       const winNames = winners.map(id => getPlayerById(id).name).join(' & ');
-      showToast(`第 ${appState.matchNumber - 1} 場已記錄（${winNames} 勝），${isTeamsMode() ? '下兩隊已上場' : '已完成雙排交錯輪轉'}！`, 'success');
+      showToast(`第 ${appState.matchNumber - 1} 場已記錄（${winNames} 勝），${isTeamsMode() ? '下兩隊已上場' : '已完成雙排交錯輪轉'}！`, 'success',
+        { label: '↩ 撤銷', onClick: undoLastMatch }, 8000);
     }
 
     function captureCardPositions() {
