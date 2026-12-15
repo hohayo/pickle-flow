@@ -190,6 +190,40 @@
       background: transparent; margin: 0 auto; transition: background 0.15s;
     }
     .mnav-btn.active .mnav-dot { background: #059669; }
+
+    /* ===== 多場地賽程表（畫面＋列印） ===== */
+    .sched-title { font-size: 20px; font-weight: 900; color: #0f172a; }
+    .sched-sub { font-size: 12px; color: #64748b; margin: 2px 0 10px; }
+    .sched-section { font-size: 13px; font-weight: 900; margin: 14px 0 6px; color: #0f172a; }
+    .sched-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .sched-table th, .sched-table td { border: 1px solid #cbd5e1; padding: 6px; vertical-align: middle; font-size: 12px; }
+    .sched-table th { background: #f1f5f9; font-weight: 900; text-align: center; }
+    .sched-round-col { width: 36px; text-align: center; font-weight: 900; }
+    .sched-rest-col { width: 16%; color: #64748b; font-size: 11px !important; }
+    .sched-empty { text-align: center; color: #cbd5e1; }
+    .sched-match { display: grid; grid-template-columns: 1fr 34px; gap: 3px 6px; align-items: center; }
+    .sched-team { font-weight: 700; color: #0f172a; line-height: 1.25; word-break: break-all; }
+    .sched-amp { color: #94a3b8; font-weight: 500; }
+    .sched-box { width: 34px; height: 26px; border: 1.5px solid #334155; border-radius: 4px; background: #fff;
+      text-align: center; font-weight: 900; font-size: 14px; color: #0f172a; padding: 0; -moz-appearance: textfield; }
+    .sched-box::-webkit-outer-spin-button, .sched-box::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .sched-box:focus { outline: 2px solid #10b981; outline-offset: 1px; }
+    .sched-vs { grid-column: 1 / -1; font-size: 10px; color: #94a3b8; font-weight: 700; }
+    .sched-hint { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+    .sched-tally .sched-name { font-weight: 700; }
+    .sched-tally th:first-child { width: 22%; }
+    .sched-num { width: 12%; text-align: center; }
+    .sched-table tr { break-inside: avoid; page-break-inside: avoid; }
+    @media print {
+      body.printing-schedule { background: #fff !important; }
+      body.printing-schedule > *:not(#schedule-modal) { display: none !important; }
+      body.printing-schedule #schedule-modal { display: block !important; position: static !important; background: #fff !important; overflow: visible !important; }
+      body.printing-schedule .sched-shell { display: block !important; padding: 0 !important; }
+      body.printing-schedule .sched-card { box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; max-width: none !important; }
+      body.printing-schedule .no-print { display: none !important; }
+      body.printing-schedule .sched-table th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body.printing-schedule .sched-tally-wrap { break-before: page; page-break-before: always; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-[#f8fafc] text-slate-800 selection:bg-emerald-200 selection:text-emerald-950">
@@ -413,6 +447,10 @@
       <button onclick="startTournament()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black text-base sm:text-lg shadow-lg shadow-emerald-500/25 active:scale-[0.99] transition flex items-center justify-center gap-2">
         <span>開始比賽</span>
       </button>
+      <button onclick="openScheduleModal()" class="mt-3 w-full py-3 rounded-2xl bg-white hover:bg-slate-50 border-2 border-emerald-200 text-emerald-700 font-black text-sm sm:text-base active:scale-[0.99] transition flex items-center justify-center gap-2">
+        <span>🗓 多場地賽程表</span>
+        <span class="text-[11px] sm:text-xs font-bold text-emerald-600/80">2～4 個場地同時開打・可列印計分</span>
+      </button>
     </div>
   </section>
 
@@ -425,7 +463,8 @@
       <div id="ended-champion" class="text-2xl sm:text-3xl font-black mt-1 break-words"></div>
       <div id="ended-summary" class="text-xs sm:text-sm opacity-90 mt-1"></div>
       <div class="flex flex-wrap gap-2 mt-4">
-        <button onclick="resumeSession()" class="px-4 py-2 rounded-xl bg-white text-emerald-700 text-xs font-black">▶ 恢復比賽</button>
+        <button id="ended-resume-btn" onclick="resumeSession()" class="px-4 py-2 rounded-xl bg-white text-emerald-700 text-xs font-black">▶ 恢復比賽</button>
+        <button id="ended-schedule-btn" onclick="openScheduleModal()" class="hidden px-4 py-2 rounded-xl bg-white text-emerald-700 text-xs font-black">🗓 回到賽程表改比分</button>
         <button onclick="confirmResetApp()" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/30">↺ 重新開賽</button>
       </div>
       <p class="text-[11px] opacity-80 mt-3">下方可複製 LINE 戰報或匯出 CSV。</p>
@@ -2510,7 +2549,7 @@
             <div class="flex flex-col gap-1 min-w-0">
               <div class="flex items-center gap-2">
                 <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700 font-black text-[10px]">第 ${m.matchNo} 場</span>
-                <span class="text-[10px] text-slate-400">${m.startTime || m.timestamp} → ${m.endTime || ''}</span>
+                <span class="text-[10px] text-slate-400">${m.startTime || m.timestamp}${m.endTime ? ' → ' + m.endTime : ''}</span>
                 ${m.durationSec != null ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 font-black text-[10px]">⏱ ${m.durationSec >= 60 ? Math.floor(m.durationSec/60) + ' 分 ' + (m.durationSec%60) + ' 秒' : m.durationSec + ' 秒'}</span>` : ''}
               </div>
               <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
@@ -2968,6 +3007,10 @@
       document.querySelectorAll('[data-live-only]').forEach(el => el.classList.toggle('hidden', ended));
       document.querySelectorAll('[data-ended-only]').forEach(el => el.classList.toggle('hidden', !ended));
       if (window._vantApp) window._vantApp.inDashboard = !ended; // 結束後隱藏底部 TabBar
+      // 賽程表結算的賽事沒有輪轉狀態，不能「恢復比賽」，改成回到賽程表
+      const fromSchedule = appState.source === 'SCHEDULE';
+      document.getElementById('ended-resume-btn').classList.toggle('hidden', fromSchedule);
+      document.getElementById('ended-schedule-btn').classList.toggle('hidden', !fromSchedule);
       if (ended) {
         const champs = getChampions();
         document.getElementById('ended-champion').textContent = champs.length
@@ -3010,6 +3053,7 @@
     }
 
     function resumeSession() {
+      if (appState.source === 'SCHEDULE') { openScheduleModal(); return; } // 賽程表結算的賽事：回賽程表改比分
       appState.ended = false;
       appState.endedAt = null;
       saveState();
@@ -3432,5 +3476,6 @@
     })();
   </script>
   <script src="history.js"></script>
+  <script src="schedule.js"></script>
 </body>
 </html>
