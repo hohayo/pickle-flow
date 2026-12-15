@@ -10,8 +10,9 @@
       --a: #0284c7; --b: #ea580c; --ok: #059669; --warn: #d97706; --bad: #e11d48;
       color-scheme: light;
     }
+    :root[data-theme="dark"] { color-scheme: dark; --bg: #0b1220; --card: #111a2e; --line: #1f2a44; --text: #e5edf8; --muted: #8a9ab5; --a: #38bdf8; --b: #fb923c; }
     @media (prefers-color-scheme: dark) {
-      :root { color-scheme: dark; --bg: #0b1220; --card: #111a2e; --line: #1f2a44; --text: #e5edf8; --muted: #8a9ab5; --a: #38bdf8; --b: #fb923c; }
+      :root:not([data-theme="light"]) { color-scheme: dark; --bg: #0b1220; --card: #111a2e; --line: #1f2a44; --text: #e5edf8; --muted: #8a9ab5; --a: #38bdf8; --b: #fb923c; }
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif; padding-bottom: env(safe-area-inset-bottom); }
@@ -62,6 +63,66 @@
     .st.ok { color: var(--ok); } .st.wait { color: var(--warn); } .st.idle { color: var(--muted); }
     .foot { text-align: center; font-size: 11px; color: var(--muted); margin-top: 18px; line-height: 1.6; }
     .foot a { color: var(--muted); }
+    .head-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+    .icon-btn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; padding: 0; }
+    .icon-btn:active { opacity: .7; }
+    .fs-btn { height: 30px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 12px; font-weight: 800; cursor: pointer; }
+
+    /* ===== 滿版計分：高對比雙主題（與主辦人頁的全螢幕計分表相同） ===== */
+    .sb {
+      --sb-bg: #000; --sb-fg: #fff; --sb-muted: #d4d4d4; --sb-bar: #111; --sb-btn: #262626; --sb-btn-border: #525252;
+      --sb-press: #1f1f1f; --sb-divider: #fff; --sb-banner: rgba(0, 0, 0, .9);
+      position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; user-select: none;
+      height: 100vh; height: 100dvh; background: var(--sb-bg); color: var(--sb-fg); touch-action: manipulation;
+    }
+    .sb[hidden] { display: none; }
+    .sb[data-theme="day"] {
+      --sb-bg: #fff; --sb-fg: #000; --sb-muted: #262626; --sb-bar: #f0f0f0; --sb-btn: #e5e5e5; --sb-btn-border: #737373;
+      --sb-press: #e5e5e5; --sb-divider: #000; --sb-banner: rgba(255, 255, 255, .94);
+    }
+    .sb-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: max(8px, env(safe-area-inset-top)) 12px 8px; background: var(--sb-bar); border-bottom: 2px solid var(--sb-btn-border); }
+    .sb-bar-l { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .sb-bar-r { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .sb-chip { background: var(--sb-fg); color: var(--sb-bg); padding: 4px 10px; border-radius: 8px; font-weight: 900; font-size: 14px; white-space: nowrap; }
+    .sb-muted { color: var(--sb-muted); }
+    .sb-rule { font-size: 12px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sb-btn { background: var(--sb-btn); color: var(--sb-fg); border: 1.5px solid var(--sb-btn-border); border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 800; cursor: pointer; }
+    .sb-btn:active { transform: scale(.95); }
+    .sb-close { background: #e11d48; color: #fff; border: 0; border-radius: 8px; padding: 6px 11px; font-size: 13px; font-weight: 900; cursor: pointer; }
+    .sb-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); min-height: 0; }
+    .sb-half { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; min-height: 0; cursor: pointer;
+      padding: 12px 6px max(12px, env(safe-area-inset-bottom)); background: var(--sb-bg); transition: background .12s; }
+    .sb-half:active { background: var(--sb-press); }
+    .sb-half.b { border-left: 4px solid var(--sb-divider); }
+    .sb-strip { position: absolute; top: 0; left: 0; right: 0; height: 12px; }
+    .sb-team { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 15px; font-weight: 900; letter-spacing: .05em; }
+    .sb-team i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+    .sb-names { font-size: 16px; font-weight: 700; text-align: center; word-break: break-all; max-width: 100%; color: var(--sb-muted); }
+    .sb-score-wrap { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .sb-score { font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.05em; font-size: clamp(5rem, min(40vw, 46vh), 26rem); }
+    @keyframes sbPop { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
+    .sb-pop { animation: sbPop .22s ease-out; }
+    .sb-actions { flex-shrink: 0; width: 100%; display: flex; gap: 8px; }
+    .sb-minus, .sb-plus { height: 6rem; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-weight: 900; cursor: pointer; }
+    .sb-minus { width: 3.5rem; flex-shrink: 0; background: var(--sb-btn); color: var(--sb-fg); border: 1.5px solid var(--sb-btn-border); font-size: 2.25rem; }
+    .sb-plus { flex: 1; min-width: 0; color: #fff; border: 0; font-size: 3rem; box-shadow: 0 0 0 3px var(--sb-fg); }
+    .sb-minus:active, .sb-plus:active { transform: scale(.95); filter: brightness(.85); }
+    .sb-banner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; background: var(--sb-banner); color: var(--sb-fg); text-align: center; }
+    .sb-banner[hidden] { display: none; }
+    .sb-win { font-size: clamp(26px, 6vw, 44px); font-weight: 900; }
+    .sb-final { font-size: clamp(64px, 18vw, 130px); font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; }
+    .sb-banner-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .sb-send { background: #059669; color: #fff; border: 0; border-radius: 14px; padding: 16px 26px; font-size: 18px; font-weight: 900; cursor: pointer; }
+    .sb-back { background: var(--sb-btn); color: var(--sb-fg); border: 1.5px solid var(--sb-btn-border); border-radius: 14px; padding: 16px 20px; font-size: 15px; font-weight: 800; cursor: pointer; }
+    /* 手機橫拿：收起名字以外的空間，讓數字更大 */
+    @media (orientation: landscape) and (max-height: 500px) {
+      .sb-bar { padding-top: 4px; padding-bottom: 4px; }
+      .sb-half { gap: 4px; padding-top: 12px; }
+      .sb-team { margin-top: 0; font-size: 13px; }
+      .sb-names { font-size: 13px; }
+      .sb-minus, .sb-plus { height: 3.25rem; }
+      .sb-plus { font-size: 2.25rem; } .sb-minus { font-size: 1.75rem; }
+    }
   </style>
 </head>
 <body>
@@ -70,9 +131,55 @@
       <div class="court-no" id="court-title">場地記分</div>
       <div class="sub" id="session-title"></div>
     </div>
-    <div class="status"><span id="dot" class="dot"></span><span id="status-text">連線中…</span></div>
+    <div class="head-right">
+      <button id="theme-btn" class="icon-btn" type="button" onclick="toggleTheme()" aria-label="切換日光／暗黑模式"></button>
+      <div class="status"><span id="dot" class="dot"></span><span id="status-text">連線中…</span></div>
+    </div>
   </header>
   <main id="app"><div class="notice">載入中…</div></main>
+
+  <!-- 滿版計分（點半場 +1）。data-theme：night 黑底白字｜day 白底黑字 -->
+  <div id="sb" class="sb" data-theme="night" hidden>
+    <div class="sb-bar">
+      <div class="sb-bar-l"><span id="sb-chip" class="sb-chip">第 1 輪</span><span id="sb-rule" class="sb-muted sb-rule"></span></div>
+      <div class="sb-bar-r">
+        <button id="sb-theme-btn" class="sb-btn" type="button" onclick="toggleTheme()"></button>
+        <button class="sb-btn" type="button" onclick="boardUndo()">↩ 撤銷</button>
+        <button class="sb-btn" type="button" onclick="boardSubmit()">送出</button>
+        <button class="sb-close" type="button" onclick="closeBoard()" aria-label="關閉滿版計分">✕</button>
+      </div>
+    </div>
+    <div class="sb-grid">
+      <div class="sb-half a" onclick="boardPoint('A', 1)">
+        <div class="sb-strip" style="background:#0284c7"></div>
+        <div class="sb-team"><i style="background:#0284c7"></i>隊伍 A</div>
+        <div id="sb-names-a" class="sb-names"></div>
+        <div class="sb-score-wrap"><div id="sb-score-a" class="sb-score">0</div></div>
+        <div class="sb-actions">
+          <button class="sb-minus" type="button" onclick="event.stopPropagation(); boardPoint('A', -1)" aria-label="隊伍 A 扣 1 分">−</button>
+          <button class="sb-plus" type="button" onclick="event.stopPropagation(); boardPoint('A', 1)" aria-label="隊伍 A 加 1 分" style="background:#0284c7">+</button>
+        </div>
+      </div>
+      <div class="sb-half b" onclick="boardPoint('B', 1)">
+        <div class="sb-strip" style="background:#ea580c"></div>
+        <div class="sb-team"><i style="background:#ea580c"></i>隊伍 B</div>
+        <div id="sb-names-b" class="sb-names"></div>
+        <div class="sb-score-wrap"><div id="sb-score-b" class="sb-score">0</div></div>
+        <div class="sb-actions">
+          <button class="sb-minus" type="button" onclick="event.stopPropagation(); boardPoint('B', -1)" aria-label="隊伍 B 扣 1 分">−</button>
+          <button class="sb-plus" type="button" onclick="event.stopPropagation(); boardPoint('B', 1)" aria-label="隊伍 B 加 1 分" style="background:#ea580c">+</button>
+        </div>
+      </div>
+    </div>
+    <div id="sb-banner" class="sb-banner" hidden>
+      <div id="sb-win" class="sb-win"></div>
+      <div id="sb-final" class="sb-final"></div>
+      <div class="sb-banner-btns">
+        <button class="sb-send" type="button" onclick="boardConfirmSubmit()">✓ 送出比分</button>
+        <button id="sb-back" class="sb-back" type="button" onclick="boardBannerBack()">↩ 撤銷最後一分</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     const LIVE_URL = 'https://gpfvdrkfktcieswnlcok.supabase.co';
@@ -232,6 +339,145 @@
       else { dot.className = 'dot'; statusText.textContent = '連線中…'; }
     }
 
+    // ---------- 日光／暗黑（頁面與滿版計分共用） ----------
+    const THEME_KEY = 'pickle_scorer_theme';
+    const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    function currentTheme() {
+      return document.documentElement.getAttribute('data-theme') || (mq && mq.matches ? 'dark' : 'light');
+    }
+    function applyTheme(theme, persist) {
+      document.documentElement.setAttribute('data-theme', theme);
+      const dark = theme === 'dark';
+      const btn = document.getElementById('theme-btn');
+      btn.textContent = dark ? '☀️' : '🌙';
+      btn.title = dark ? '切換為日光模式' : '切換為暗黑模式';
+      document.getElementById('sb').setAttribute('data-theme', dark ? 'night' : 'day');
+      // 按鈕顯示「切換後」的模式
+      document.getElementById('sb-theme-btn').textContent = dark ? '☀️ 日光' : '🌙 暗黑';
+      if (persist) { try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* ignore */ } }
+    }
+    function toggleTheme() { applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true); }
+    (function initTheme() {
+      let saved = null;
+      try { saved = localStorage.getItem(THEME_KEY); } catch (e) { /* ignore */ }
+      applyTheme(saved === 'dark' || saved === 'light' ? saved : currentTheme(), false);
+      if (mq && mq.addEventListener) mq.addEventListener('change', () => {
+        let s = null; try { s = localStorage.getItem(THEME_KEY); } catch (e) { /* ignore */ }
+        if (!s) applyTheme(mq.matches ? 'dark' : 'light', false);
+      });
+    })();
+
+    // ---------- 滿版計分 ----------
+    const sbEl = document.getElementById('sb');
+    const TAP_GUARD_MS = 300; // 防連點
+    let lastTap = 0;
+    let lastPopSide = null;
+    let manualBanner = false; // 比分未達結束條件時，記分員自己按「送出」叫出的確認畫面
+    function boardOpen() { return !sbEl.hidden; }
+    function openBoard() {
+      if (st.cur == null) return;
+      sbEl.hidden = false;
+      document.body.style.overflow = 'hidden';
+      try { if (sbEl.requestFullscreen && !document.fullscreenElement) sbEl.requestFullscreen().catch(() => {}); } catch (e) { /* ignore */ }
+      keepAwake();
+      renderBoard();
+    }
+    function closeBoard() {
+      sbEl.hidden = true;
+      manualBanner = false;
+      document.getElementById('sb-banner').hidden = true;
+      document.body.style.overflow = '';
+      try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) { /* ignore */ }
+    }
+    function boardPoint(side, d) {
+      if (!document.getElementById('sb-banner').hidden) return;
+      const now = Date.now();
+      if (now - lastTap < TAP_GUARD_MS) return;
+      lastTap = now;
+      lastPopSide = side;
+      point(side, d);
+    }
+    function boardUndo() {
+      manualBanner = false;
+      document.getElementById('sb-banner').hidden = true;
+      undoPoint();
+    }
+    function boardBannerBack() {
+      if (manualBanner) { manualBanner = false; document.getElementById('sb-banner').hidden = true; return; }
+      boardUndo();
+    }
+    function boardSubmit() {
+      const e = entry(st.cur);
+      if (e.a === e.b) { alert('匹克球不會平手，請確認比分。'); return; }
+      manualBanner = true;
+      showBanner(e);
+    }
+    function boardConfirmSubmit() {
+      const round = st.cur;
+      const e = entry(round);
+      if (e.a === e.b) return;
+      if (!isGameOver(e.a, e.b) && !confirm(`比分 ${e.a}:${e.b} 還沒達到結束條件，確定要送出嗎？`)) return;
+      setScore(e.a, e.b, true);
+      undo = [];
+      st.cur = firstOpenRound();
+      save();
+      manualBanner = false;
+      document.getElementById('sb-banner').hidden = true;
+      if (st.cur == null) closeBoard();
+      render();
+    }
+    function showBanner(e) {
+      const winA = e.a > e.b;
+      document.getElementById('sb-win').innerHTML = '';
+      document.getElementById('sb-win').append(el('span', { style: `color:${winA ? '#0284c7' : '#ea580c'}` }, `🏆 隊伍 ${winA ? 'A' : 'B'} 獲勝`));
+      document.getElementById('sb-final').textContent = `${e.a} : ${e.b}`;
+      document.getElementById('sb-back').textContent = manualBanner ? '↩ 返回繼續記分' : '↩ 撤銷最後一分';
+      document.getElementById('sb-banner').hidden = false;
+      if (navigator.vibrate) navigator.vibrate([80, 60, 80, 60, 160]);
+    }
+    function renderBoard() {
+      if (!boardOpen()) return;
+      const m = myMatches().find(x => x.round === st.cur);
+      if (!m) { closeBoard(); return; }
+      const e = entry(st.cur);
+      document.getElementById('sb-chip').textContent = `場地 ${COURT}・第 ${m.round} 輪`;
+      document.getElementById('sb-rule').textContent = `${target()} 分制・${st.data.winRule === 'FIRST_TO' ? '先到先贏' : '領先 2 分'}`;
+      document.getElementById('sb-names-a').textContent = m.A.join(' & ');
+      document.getElementById('sb-names-b').textContent = m.B.join(' & ');
+      const sa = document.getElementById('sb-score-a'), sbb = document.getElementById('sb-score-b');
+      sa.textContent = e.a; sbb.textContent = e.b;
+      fitDigits();
+      if (lastPopSide) {
+        const node = lastPopSide === 'A' ? sa : sbb;
+        node.classList.remove('sb-pop'); void node.offsetWidth; node.classList.add('sb-pop');
+        lastPopSide = null;
+      }
+      const banner = document.getElementById('sb-banner');
+      // 達到結束條件就跳出結束畫面（送出或撤銷最後一分）
+      if (isGameOver(e.a, e.b)) { if (banner.hidden) showBanner(e); }
+      else if (!manualBanner) banner.hidden = true;
+    }
+    // 依可用空間調整比分字級（兩邊一樣大）
+    function fitDigits() {
+      if (!boardOpen()) return;
+      const els = [document.getElementById('sb-score-a'), document.getElementById('sb-score-b')];
+      const PROBE = 100;
+      let size = Infinity;
+      els.forEach(node => {
+        const wrap = node.parentElement;
+        const w = wrap.clientWidth, h = wrap.clientHeight;
+        if (!w || !h) return;
+        node.style.fontSize = PROBE + 'px';
+        const ratio = node.scrollWidth / PROBE;
+        size = Math.min(size, (w * 0.96) / ratio, h);
+      });
+      els.forEach(node => { node.style.fontSize = isFinite(size) ? Math.floor(size) + 'px' : ''; });
+    }
+    window.addEventListener('resize', fitDigits);
+    window.addEventListener('orientationchange', () => setTimeout(fitDigits, 150));
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', fitDigits);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && boardOpen()) closeBoard(); });
+
     // ---------- 螢幕常亮 ----------
     let wakeLock = null;
     async function keepAwake() {
@@ -242,6 +488,7 @@
     // ---------- 畫面 ----------
     function render() {
       updateStatus();
+      renderBoard();
       document.getElementById('court-title').textContent = `場地 ${COURT} 記分`;
       const d = st.data;
       if (fatal) { app.replaceChildren(el('div', { class: 'notice' }, fatal)); return; }
@@ -264,7 +511,8 @@
         top = el('div', { class: 'card' },
           el('div', { class: 'round-head' },
             el('div', { class: 'round-title' }, `第 ${cur.round} 輪`),
-            isEdited(cur.round) ? el('span', { class: 'editing' }, '修改中') : el('span', { class: 'rule' }, ruleText)),
+            el('span', {}, isEdited(cur.round) ? el('span', { class: 'editing' }, '修改中') : el('span', { class: 'rule' }, ruleText), ' ',
+              el('button', { class: 'fs-btn', onclick: openBoard }, '⛶ 滿版計分'))),
           side('A', cur.A, e.a),
           side('B', cur.B, e.b),
           el('div', { class: 'hint' }, '點隊伍區塊加 1 分'),
