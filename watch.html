@@ -78,6 +78,8 @@
     .ended .k { font-size: 12px; font-weight: 700; opacity: .9; }
     .ended .champ { font-size: clamp(22px, 7vw, 32px); font-weight: 900; margin-top: 4px; word-break: break-word; }
     .ended .sum { font-size: 12px; opacity: .9; margin-top: 4px; }
+    .site-foot { text-align: center; font-size: 11px; padding: 8px 16px 24px; }
+    .site-foot a { color: var(--muted); }
     .notice { text-align: center; padding: 60px 16px; color: var(--muted); font-weight: 700; }
   </style>
 </head>
@@ -96,6 +98,10 @@
     </div>
   </header>
   <main id="app"><div class="notice">載入中…</div></main>
+  <!-- 贊助版位：內容由 site.js 設定 -->
+  <div data-pf-sponsor hidden></div>
+  <footer class="site-foot"><a href="privacy.html">隱私權政策</a></footer>
+  <script src="site.js"></script>
 
   <script>
     const LIVE_URL = 'https://gpfvdrkfktcieswnlcok.supabase.co';
