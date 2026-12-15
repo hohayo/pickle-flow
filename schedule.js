@@ -147,7 +147,10 @@
             </div>
             <div class="flex flex-col gap-2 justify-end">
               <button onclick="generateSchedule()" class="h-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-sm">🎲 產生／重新分配</button>
-              <button id="sched-print-btn" onclick="printSchedule()" class="h-10 rounded-xl bg-slate-900 hover:bg-slate-700 text-white text-sm font-black shadow-sm disabled:opacity-40">🖨 列印計分表</button>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="sched-print-btn" onclick="printSchedule('all')" class="h-10 rounded-xl bg-slate-900 hover:bg-slate-700 text-white text-sm font-black shadow-sm disabled:opacity-40">🖨 列印總表</button>
+                <button id="sched-print-courts-btn" onclick="printSchedule('courts')" title="每個場地一頁，可在紙上逐分記分" class="h-10 rounded-xl bg-white hover:bg-slate-50 border-2 border-slate-900 text-slate-900 text-sm font-black disabled:opacity-40">🖨 分場列印</button>
+              </div>
             </div>
           </div>
           <div class="no-print flex flex-wrap items-center justify-between gap-2 mb-3 bg-emerald-50 border border-emerald-200 rounded-2xl px-3 py-2.5">
@@ -157,6 +160,7 @@
           <div id="sched-online" class="no-print hidden mb-3 bg-sky-50 border border-sky-200 rounded-2xl p-3"></div>
           <div id="sched-notice" class="no-print hidden mb-3 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2"></div>
           <div id="schedule-sheet"></div>
+          <div id="sched-court-sheets" class="sched-court-sheets"></div>
         </div>
       </div>`;
     document.body.appendChild(el);
@@ -232,10 +236,51 @@
       </div>`;
   }
 
+  // 分場計分紙：每個場地一頁，記分員每得 1 分劃掉一格，結束後把比分寫進方框（沒網路時的備案）
+  function courtSheetsHtml() {
+    if (!sched) return '';
+    const esc = escapeHtml;
+    const target = sched.target || 11;
+    const firstTo = sched.winRule === 'FIRST_TO';
+    const cells = target + (firstTo ? 0 : 4); // 領先 2 分可能延長，多留幾格
+    const strip = Array.from({ length: cells }, (_, i) =>
+      `<td class="cs-pt${i + 1 === target ? ' cs-target' : ''}">${i + 1}</td>`).join('');
+    const sub = [sched.venue && `📍 ${esc(sched.venue)}`, esc(sched.date), esc(sched.rule)].filter(Boolean).join('　');
+    return Array.from({ length: sched.courts }, (_, c) => {
+      const rows = sched.list.map((rd, r) => {
+        const m = rd.matches[c];
+        if (!m) return '';
+        const names = T => T.map(i => esc(sched.names[i])).join(' / ');
+        return `<tbody class="cs-match">
+          <tr><td class="cs-round" rowspan="2">${r + 1}</td><td class="cs-tag">A</td><td class="cs-names">${names(m[0])}</td>${strip}<td class="cs-final"></td></tr>
+          <tr><td class="cs-tag">B</td><td class="cs-names">${names(m[1])}</td>${strip}<td class="cs-final"></td></tr>
+        </tbody>`;
+      }).join('');
+      return `<section class="cs-page">
+        <div class="cs-head">
+          <div>
+            <div class="cs-court">場地 ${c + 1}</div>
+            <div class="cs-title">${esc(sched.title || '匹克球賽程表')}</div>
+            <div class="sched-sub">${sub}</div>
+          </div>
+          ${sched.online ? `<div class="sched-qr"><div class="sched-qr-img" data-qr-court="${c + 1}"></div><div>有網路時<br><span>掃描用手機記分</span></div></div>` : ''}
+        </div>
+        <p class="cs-hint">每得 1 分劃掉一格（粗框為 ${target} 分${firstTo ? '' : '，需領先 2 分'}），比賽結束把比分寫進右側方框，賽後交給主辦人。</p>
+        <table class="cs-table">
+          <thead><tr><th>輪</th><th></th><th>隊伍</th><th colspan="${cells}">得分</th><th>比分</th></tr></thead>
+          ${rows}
+        </table>
+        <div class="cs-sign">記分員：＿＿＿＿＿＿＿＿</div>
+      </section>`;
+    }).join('');
+  }
+
   function render() {
     renderControls();
     document.getElementById('schedule-sheet').innerHTML = sheetHtml();
+    document.getElementById('sched-court-sheets').innerHTML = courtSheetsHtml();
     document.getElementById('sched-print-btn').disabled = !sched;
+    document.getElementById('sched-print-courts-btn').disabled = !sched;
     renderProgress();
     renderOnline();
     const notice = document.getElementById('sched-notice');
@@ -590,17 +635,19 @@
     showToast(`已分配 ${opts.rounds} 輪，每人打 ${Math.min(...g)}～${Math.max(...g)} 場`, 'success');
   };
 
-  window.printSchedule = function () {
+  window.printSchedule = function (mode) {
     if (!sched) return;
+    const courts = mode === 'courts';
     let style = document.getElementById('sched-page-style');
     if (!style) {
       style = document.createElement('style');
       style.id = 'sched-page-style';
       document.head.appendChild(style);
     }
-    style.textContent = `@page { size: A4 ${sched.courts >= 3 ? 'landscape' : 'portrait'}; margin: 10mm; }`;
+    style.textContent = `@page { size: A4 ${!courts && sched.courts >= 3 ? 'landscape' : 'portrait'}; margin: 10mm; }`;
     document.body.classList.add('printing-schedule');
-    const done = () => { document.body.classList.remove('printing-schedule'); window.removeEventListener('afterprint', done); };
+    document.body.classList.toggle('print-courts', courts);
+    const done = () => { document.body.classList.remove('printing-schedule', 'print-courts'); window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
     window.print();
   };
