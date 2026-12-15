@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>場地記分｜匹克球輪轉競賽</title>
+  <style>
+    :root {
+      --bg: #f8fafc; --card: #ffffff; --line: #e2e8f0; --text: #0f172a; --muted: #64748b;
+      --a: #0284c7; --b: #ea580c; --ok: #059669; --warn: #d97706; --bad: #e11d48;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { color-scheme: dark; --bg: #0b1220; --card: #111a2e; --line: #1f2a44; --text: #e5edf8; --muted: #8a9ab5; --a: #38bdf8; --b: #fb923c; }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif; padding-bottom: env(safe-area-inset-bottom); }
+    header { position: sticky; top: 0; z-index: 10; background: var(--card); border-bottom: 1px solid var(--line); padding: max(10px, env(safe-area-inset-top)) 16px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .court-no { font-size: 20px; font-weight: 900; }
+    .sub { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 1px; }
+    .status { font-size: 12px; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--ok); } .dot.wait { background: var(--warn); } .dot.bad { background: var(--bad); }
+    main { max-width: 560px; margin: 0 auto; padding: 12px 14px 24px; }
+    .notice { text-align: center; padding: 60px 16px; color: var(--muted); font-weight: 700; line-height: 1.7; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 14px; }
+    .round-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+    .round-title { font-size: 16px; font-weight: 900; }
+    .rule { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .editing { font-size: 11px; font-weight: 900; color: var(--warn); }
+    .side { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; border-radius: 16px; padding: 12px 14px; border: 2px solid transparent; user-select: none; cursor: pointer; }
+    .side + .side { margin-top: 8px; }
+    .side.a { background: color-mix(in srgb, var(--a) 10%, transparent); }
+    .side.b { background: color-mix(in srgb, var(--b) 10%, transparent); }
+    .side.win { border-color: var(--ok); }
+    .side .tag { font-size: 11px; font-weight: 900; }
+    .side.a .tag { color: var(--a); } .side.b .tag { color: var(--b); }
+    .side .names { font-size: 18px; font-weight: 800; margin-top: 2px; line-height: 1.3; word-break: break-all; }
+    .side .pts { font-size: 64px; font-weight: 900; font-variant-numeric: tabular-nums; min-width: 1.4em; text-align: right; line-height: 1; }
+    .side.a .pts { color: var(--a); } .side.b .pts { color: var(--b); }
+    .side:active { opacity: .75; }
+    .hint { text-align: center; font-size: 11px; color: var(--muted); font-weight: 600; margin: 8px 0 4px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; }
+    button { font: inherit; }
+    .btn { height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-weight: 800; font-size: 14px; cursor: pointer; }
+    .btn:active { opacity: .7; }
+    .btn:disabled { opacity: .35; }
+    .btn.primary { background: var(--ok); border-color: var(--ok); color: #fff; font-size: 16px; font-weight: 900; height: 52px; width: 100%; margin-top: 10px; }
+    .btn.minus-a { color: var(--a); } .btn.minus-b { color: var(--b); }
+    .done-card { text-align: center; padding: 28px 14px; }
+    .done-card .big { font-size: 40px; }
+    .done-card .t { font-size: 16px; font-weight: 900; margin-top: 6px; }
+    .done-card .s { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    h2 { font-size: 13px; font-weight: 900; margin: 18px 2px 8px; }
+    .list { display: flex; flex-direction: column; gap: 6px; }
+    .item { display: grid; grid-template-columns: 42px 1fr auto; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 12px; cursor: pointer; text-align: left; color: var(--text); width: 100%; }
+    .item.cur { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok) inset; }
+    .item .r { font-weight: 900; color: var(--muted); }
+    .item .vs { color: var(--muted); font-size: 10px; margin: 0 3px; }
+    .item .res { font-weight: 900; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+    .res .st { display: block; font-size: 10px; font-weight: 700; }
+    .st.ok { color: var(--ok); } .st.wait { color: var(--warn); } .st.idle { color: var(--muted); }
+    .foot { text-align: center; font-size: 11px; color: var(--muted); margin-top: 18px; line-height: 1.6; }
+    .foot a { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="court-no" id="court-title">場地記分</div>
+      <div class="sub" id="session-title"></div>
+    </div>
+    <div class="status"><span id="dot" class="dot"></span><span id="status-text">連線中…</span></div>
+  </header>
+  <main id="app"><div class="notice">載入中…</div></main>
+
+  <script>
+    const LIVE_URL = 'https://gpfvdrkfktcieswnlcok.supabase.co';
+    const LIVE_KEY = 'sb_publishable_mwLNIx-Rs7Q7fDJXBZLCIw_6FLesH-i';
+
+    const params = new URLSearchParams(location.search);
+    const SID = params.get('s') || '';
+    const COURT = parseInt(params.get('c'), 10);
+    const TOKEN = params.get('t') || '';
+    const STORE_KEY = `pf_scorer_${SID}_${COURT}`;
+
+    const app = document.getElementById('app');
+    const dot = document.getElementById('dot');
+    const statusText = document.getElementById('status-text');
+
+    // st：data（快取的賽程）、entries（{ 輪次: { a, b, final, ms, synced } }，輪次從 1 開始）、cur（目前記分中的輪次）
+    let st = load() || { data: null, entries: {}, cur: null };
+    let undo = []; // 目前這場的加分紀錄，用來復原
+    let online = null; // null 未知、true、false
+    let fatal = '';
+
+    function load() { try { return JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { return null; } }
+    function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch (e) { /* ignore */ } }
+
+    function el(tag, props, ...kids) {
+      const e = document.createElement(tag);
+      Object.entries(props || {}).forEach(([k, v]) => {
+        if (k === 'class') e.className = v;
+        else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+        else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+      });
+      kids.flat().forEach(k => { if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(String(k))); });
+      return e;
+    }
+
+    async function rpc(fn, args) {
+      const res = await fetch(LIVE_URL + '/rest/v1/rpc/' + fn, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: LIVE_KEY, Authorization: 'Bearer ' + LIVE_KEY },
+        body: JSON.stringify(args)
+      });
+      if (!res.ok) { const err = new Error(fn + ' ' + res.status); err.status = res.status; throw err; }
+      const text = await res.text();
+      return text ? JSON.parse(text) : null;
+    }
+
+    // ---------- 賽程資料 ----------
+    // 這個場地每一輪的對戰：[{ round, A: [名字], B: [名字] }]
+    function myMatches() {
+      const d = st.data;
+      if (!d) return [];
+      const out = [];
+      d.list.forEach((rd, r) => {
+        const m = rd.matches[COURT - 1];
+        if (m) out.push({ round: r + 1, A: m[0].map(i => d.names[i]), B: m[1].map(i => d.names[i]) });
+      });
+      return out;
+    }
+    function entry(round) { return st.entries[round] || { a: 0, b: 0, final: false, ms: 0, synced: true }; }
+    function firstOpenRound() {
+      const m = myMatches().find(x => !entry(x.round).final);
+      return m ? m.round : null;
+    }
+    function target() { return (st.data && st.data.target) || 11; }
+    function isGameOver(a, b) {
+      if (st.data && st.data.winRule === 'FIRST_TO') return Math.max(a, b) >= target();
+      return Math.max(a, b) >= target() && Math.abs(a - b) >= 2;
+    }
+
+    // ---------- 記分 ----------
+    function setScore(a, b, final) {
+      const r = st.cur;
+      if (r == null) return;
+      st.entries[r] = { a, b, final: !!final, ms: Date.now(), synced: false };
+      save();
+      render();
+      scheduleFlush(final ? 0 : 700);
+    }
+    function point(side, d) {
+      const e = entry(st.cur);
+      const a = Math.max(0, Math.min(99, e.a + (side === 'A' ? d : 0)));
+      const b = Math.max(0, Math.min(99, e.b + (side === 'B' ? d : 0)));
+      if (a === e.a && b === e.b) return;
+      undo.push([e.a, e.b]);
+      if (navigator.vibrate) navigator.vibrate(15);
+      setScore(a, b, false);
+      keepAwake();
+    }
+    function undoPoint() {
+      const prev = undo.pop();
+      if (prev) setScore(prev[0], prev[1], false);
+    }
+    function submit() {
+      const e = entry(st.cur);
+      if (e.a === e.b) { alert('匹克球不會平手，請確認比分。'); return; }
+      if (!isGameOver(e.a, e.b) && !confirm(`比分 ${e.a}:${e.b} 還沒達到結束條件，確定要送出嗎？`)) return;
+      setScore(e.a, e.b, true);
+      undo = [];
+      st.cur = firstOpenRound();
+      save();
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function editRound(round) {
+      if (round === st.cur) return;
+      const e = entry(round);
+      if (e.final && !confirm(`要修改第 ${round} 輪的比分（${e.a}:${e.b}）嗎？`)) return;
+      if (e.final) st.entries[round] = Object.assign({}, e, { final: false, ms: Date.now(), synced: false });
+      st.cur = round;
+      undo = [];
+      save();
+      render();
+      scheduleFlush(700);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ---------- 上傳（離線時先存手機，之後補送） ----------
+    let flushTimer = null, flushing = false;
+    function scheduleFlush(ms) {
+      clearTimeout(flushTimer);
+      flushTimer = setTimeout(flush, ms);
+    }
+    async function flush() {
+      if (flushing || fatal) return;
+      flushing = true;
+      try {
+        const pending = Object.entries(st.entries).filter(([, e]) => !e.synced);
+        if (!pending.length) return;
+        for (const [round, e] of pending) {
+          await rpc('pickle_sched_submit', {
+            p_id: SID, p_court: COURT, p_token: TOKEN, p_round: +round,
+            p_a: e.a, p_b: e.b, p_final: e.final, p_client_ms: e.ms
+          });
+          const now = st.entries[round];
+          if (now && now.ms === e.ms) { now.synced = true; save(); }
+        }
+        online = true;
+        render(); // 更新清單上的「已上傳」標記
+      } catch (err) {
+        if (err.status >= 400 && err.status < 500) fatal = '這個記分連結已失效，可能是主辦人重新分配了賽程。請向主辦人索取新的 QR Code。';
+        online = false;
+      } finally {
+        flushing = false;
+        updateStatus();
+        if (fatal) render();
+      }
+    }
+    setInterval(() => { if (Object.values(st.entries).some(e => !e.synced)) flush(); }, 5000);
+    window.addEventListener('online', () => flush());
+
+    function updateStatus() {
+      const pending = Object.values(st.entries).filter(e => !e.synced).length;
+      if (fatal) { dot.className = 'dot bad'; statusText.textContent = '連結失效'; }
+      else if (online === false) { dot.className = 'dot bad'; statusText.textContent = pending ? `離線・${pending} 筆待上傳` : '離線'; }
+      else if (pending) { dot.className = 'dot wait'; statusText.textContent = `上傳中（${pending}）`; }
+      else if (online) { dot.className = 'dot ok'; statusText.textContent = '已同步'; }
+      else { dot.className = 'dot'; statusText.textContent = '連線中…'; }
+    }
+
+    // ---------- 螢幕常亮 ----------
+    let wakeLock = null;
+    async function keepAwake() {
+      try { if (!wakeLock && 'wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) { /* ignore */ }
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { keepAwake(); flush(); } });
+
+    // ---------- 畫面 ----------
+    function render() {
+      updateStatus();
+      document.getElementById('court-title').textContent = `場地 ${COURT} 記分`;
+      const d = st.data;
+      if (fatal) { app.replaceChildren(el('div', { class: 'notice' }, fatal)); return; }
+      if (!d) { app.replaceChildren(el('div', { class: 'notice' }, '載入中…')); return; }
+      document.getElementById('session-title').textContent = [d.title, d.venue, d.date].filter(Boolean).join('・');
+      document.title = `場地 ${COURT} 記分｜${d.title || '匹克球'}`;
+
+      const matches = myMatches();
+      if (!matches.length) { app.replaceChildren(el('div', { class: 'notice' }, '這個場地沒有排到比賽。')); return; }
+      const cur = matches.find(m => m.round === st.cur);
+      const ruleText = `${target()} 分制・${d.winRule === 'FIRST_TO' ? '先到先贏' : '領先 2 分'}`;
+
+      let top;
+      if (cur) {
+        const e = entry(cur.round);
+        const over = isGameOver(e.a, e.b);
+        const side = (k, names, pts) => el('div', { class: `side ${k.toLowerCase()} ${over && pts === Math.max(e.a, e.b) ? 'win' : ''}`, onclick: () => point(k, 1) },
+          el('div', {}, el('div', { class: 'tag' }, k === 'A' ? '隊伍 A' : '隊伍 B'), el('div', { class: 'names' }, names.join(' / '))),
+          el('div', { class: 'pts' }, pts));
+        top = el('div', { class: 'card' },
+          el('div', { class: 'round-head' },
+            el('div', { class: 'round-title' }, `第 ${cur.round} 輪`),
+            isEdited(cur.round) ? el('span', { class: 'editing' }, '修改中') : el('span', { class: 'rule' }, ruleText)),
+          side('A', cur.A, e.a),
+          side('B', cur.B, e.b),
+          el('div', { class: 'hint' }, '點隊伍區塊加 1 分'),
+          el('div', { class: 'row' },
+            el('button', { class: 'btn minus-a', onclick: () => point('A', -1), disabled: e.a === 0 }, 'A −1'),
+            el('button', { class: 'btn', onclick: undoPoint, disabled: !undo.length }, '↶ 復原'),
+            el('button', { class: 'btn minus-b', onclick: () => point('B', -1), disabled: e.b === 0 }, 'B −1')),
+          el('button', { class: 'btn primary', onclick: submit, disabled: e.a === e.b }, over ? '✓ 比賽結束，送出比分' : '送出比分'));
+      } else {
+        top = el('div', { class: 'card done-card' },
+          el('div', { class: 'big' }, '🏁'),
+          el('div', { class: 't' }, '這個場地的比賽都記完了'),
+          el('div', { class: 's' }, '需要修改的話，點下方的場次即可。'));
+      }
+
+      const list = el('div', { class: 'list' }, matches.map(m => {
+        const e = entry(m.round);
+        const started = !!st.entries[m.round];
+        let res;
+        if (e.final) res = el('div', { class: 'res' }, `${e.a}:${e.b}`, el('span', { class: 'st ' + (e.synced ? 'ok' : 'wait') }, e.synced ? '✓ 已上傳' : '⏳ 待上傳'));
+        else if (started) res = el('div', { class: 'res' }, `${e.a}:${e.b}`, el('span', { class: 'st wait' }, '進行中'));
+        else res = el('div', { class: 'res' }, el('span', { class: 'st idle' }, '未開始'));
+        return el('button', { class: 'item' + (m.round === st.cur ? ' cur' : ''), onclick: () => editRound(m.round) },
+          el('div', { class: 'r' }, `第 ${m.round} 輪`),
+          el('div', {}, m.A.join(' / '), el('span', { class: 'vs' }, 'vs'), m.B.join(' / ')),
+          res);
+      }));
+
+      app.replaceChildren(top, el('h2', {}, `場地 ${COURT} 的所有場次`), list,
+        el('div', { class: 'foot' }, '比分會先存在這支手機上，有網路時自動上傳給主辦人。', el('br'), el('a', { href: 'privacy.html' }, '隱私權政策')));
+    }
+    function isEdited(round) { const open = firstOpenRound(); return open != null && round !== open; }
+
+    // ---------- 啟動 ----------
+    async function init() {
+      if (!/^[0-9a-f]{8,32}$/.test(SID) || !(COURT >= 1 && COURT <= 4) || TOKEN.length < 16) {
+        fatal = '網址不完整，請重新掃描主辦人提供的場地 QR Code。';
+        render();
+        return;
+      }
+      render();
+      try {
+        const res = await rpc('pickle_sched_get', { p_id: SID, p_court: COURT, p_token: TOKEN });
+        online = true;
+        if (!res) {
+          fatal = '找不到這份賽程，可能是主辦人重新分配了賽程。請向主辦人索取新的 QR Code。';
+          render();
+          return;
+        }
+        st.data = res.data;
+        // 換手機或重新整理：雲端比較新的比分帶回本機
+        (res.scores || []).forEach(s => {
+          const local = st.entries[s.round];
+          if (!local || (local.synced && s.client_ms > local.ms)) {
+            st.entries[s.round] = { a: s.a, b: s.b, final: s.final, ms: s.client_ms, synced: true };
+          }
+        });
+      } catch (e) {
+        online = false; // 離線：用手機上的快取
+        if (!st.data) {
+          app.replaceChildren(el('div', { class: 'notice' }, '無法連線，正在重試…', el('br'), '請確認手機網路。'));
+          updateStatus();
+          setTimeout(init, 5000);
+          return;
+        }
+      }
+      if (st.cur == null || !myMatches().some(m => m.round === st.cur)) st.cur = firstOpenRound();
+      save();
+      render();
+      flush();
+    }
+    init();
+  </script>
+</body>
+</html>

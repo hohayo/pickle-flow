@@ -154,6 +154,7 @@
             <span id="sched-progress" class="text-xs font-bold text-emerald-800"></span>
             <button id="sched-import-btn" onclick="importScheduleResults()" class="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm disabled:opacity-40">📊 結算並開啟排行榜</button>
           </div>
+          <div id="sched-online" class="no-print hidden mb-3 bg-sky-50 border border-sky-200 rounded-2xl p-3"></div>
           <div id="sched-notice" class="no-print hidden mb-3 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2"></div>
           <div id="schedule-sheet"></div>
         </div>
@@ -204,7 +205,7 @@
             <div class="sched-team">${team(m[0])}</div>${box(r, c, 0)}
             <div class="sched-vs">vs</div>
             <div class="sched-team">${team(m[1])}</div>${box(r, c, 1)}
-          </div></td>`;
+          </div><div class="sched-remote no-print" id="sched-remote-${r}-${c}">${remoteHtml(r, c)}</div></td>`;
         }).join('')}
         <td class="sched-rest-col">${rd.resting.map(nm).join('、') || '—'}</td>
       </tr>`).join('');
@@ -217,6 +218,8 @@
       <div class="sched-print">
         <div class="sched-title">${title}</div>
         <div class="sched-sub">${sub}</div>
+        ${sched.online ? `<div class="sched-qr-row sched-print-only">${Array.from({ length: sched.courts }, (_, c) =>
+          `<div class="sched-qr"><div class="sched-qr-img" data-qr-court="${c + 1}"></div><div>場地 ${c + 1}<br><span>掃描記分</span></div></div>`).join('')}</div>` : ''}
         <table class="sched-table">${head}${body}</table>
         <p class="sched-hint">比分請寫在隊名右側方框內；賽後可在畫面上輸入比分，按「結算並開啟排行榜」。</p>
         <div class="sched-tally-wrap">
@@ -234,6 +237,7 @@
     document.getElementById('schedule-sheet').innerHTML = sheetHtml();
     document.getElementById('sched-print-btn').disabled = !sched;
     renderProgress();
+    renderOnline();
     const notice = document.getElementById('sched-notice');
     const stale = sched && JSON.stringify(sched.names) !== JSON.stringify(readRoster().names);
     notice.classList.toggle('hidden', !stale);
@@ -273,8 +277,12 @@
     cur[side] = isNaN(n) || n < 0 ? null : n;
     if (cur[0] == null && cur[1] == null) delete sched.scores[`${r}-${c}`];
     else sched.scores[`${r}-${c}`] = cur;
+    sched.manual = sched.manual || {};
+    if (cur[0] == null && cur[1] == null) delete sched.manual[`${r}-${c}`];
+    else sched.manual[`${r}-${c}`] = true; // 主辦人手動輸入的比分，不會被記分員覆蓋
     saveSchedule();
     renderProgress();
+    updateRemoteCell(r, c);
   };
 
   // 把已輸入比分的場次變成一場「已結束」的賽事：排行榜、場次紀錄、LINE 戰報、CSV、歷史賽事都能用
@@ -333,16 +341,207 @@
     showToast(`已結算 ${matches.length} 場比賽 🏆`, 'success');
   };
 
+  // ---------- 場地記分員（線上） ----------
+  // sched.online = { key, tokens: [每個場地的 token] }；sched.remote = { 'r-c': { a, b, final, ms } }
+  function scorerUrl(court) {
+    const t = sched.online.tokens[court - 1];
+    return new URL(`score.html?s=${sched.id}&c=${court}&t=${t}`, location.href).href;
+  }
+  function publicData() {
+    const { names, courts, rounds, list, title, venue, date, rule } = sched;
+    return { names, courts, rounds, list, title, venue, date, rule, target: sched.target || 11, winRule: sched.winRule || 'WIN_BY_2' };
+  }
+  async function schedRpc(fn, args) {
+    const res = await fetch(LIVE_URL + '/rest/v1/rpc/' + fn, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: LIVE_KEY, Authorization: 'Bearer ' + LIVE_KEY },
+      body: JSON.stringify(args)
+    });
+    if (!res.ok) { const e = new Error(fn + ' ' + res.status); e.status = res.status; throw e; }
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
+  }
+
+  // QR Code 在本機產生：記分連結帶有寫入權限，不送到第三方 QR 服務
+  let qrLib = null;
+  function loadQrLib() {
+    if (window.qrcode) return Promise.resolve(window.qrcode);
+    if (!qrLib) {
+      qrLib = new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://unpkg.com/qrcode-generator@1.4.4/qrcode.js';
+        sc.onload = () => resolve(window.qrcode);
+        sc.onerror = () => { qrLib = null; reject(new Error('qr lib')); };
+        document.head.appendChild(sc);
+      });
+    }
+    return qrLib;
+  }
+  function fillQrCodes() {
+    if (!sched || !sched.online) return;
+    loadQrLib().then(qrcode => {
+      document.querySelectorAll('[data-qr-court]').forEach(node => {
+        const court = +node.dataset.qrCourt;
+        const url = scorerUrl(court);
+        if (node.dataset.qrUrl === url) return;
+        const qr = qrcode(0, 'M');
+        qr.addData(url);
+        qr.make();
+        node.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+        node.dataset.qrUrl = url;
+      });
+    }).catch(() => {
+      document.querySelectorAll('[data-qr-court]').forEach(node => { node.textContent = 'QR Code 載入失敗，請改用複製連結'; });
+    });
+  }
+
+  function renderOnline() {
+    const box = document.getElementById('sched-online');
+    if (!sched) { box.classList.add('hidden'); return; }
+    box.classList.remove('hidden');
+    if (!sched.online) {
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-sm font-black text-sky-900">📱 場地記分員</div>
+            <div class="text-[11px] text-sky-700 mt-0.5">每個場地產生一個 QR Code，記分員用自己的手機記分，比分會自動回到這張表。</div>
+          </div>
+          <button id="sched-online-btn" onclick="publishScheduleOnline()" class="h-9 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-black shadow-sm">開啟線上記分</button>
+        </div>`;
+      return;
+    }
+    const st = onlineStatus;
+    box.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div class="text-sm font-black text-sky-900">📱 場地記分員
+          <span class="ml-1 text-[11px] font-bold ${st.ok ? 'text-emerald-600' : 'text-amber-600'}">${st.ok ? '● 同步中' : '● ' + escapeHtml(st.msg || '連線中…')}</span>
+        </div>
+        <div class="text-[11px] text-sky-700">請各場記分員掃描對應場地的 QR Code；列印的計分表上也會印出 QR Code。</div>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        ${Array.from({ length: sched.courts }, (_, c) => `
+          <div class="bg-white border border-sky-200 rounded-xl p-2.5 flex flex-col items-center gap-1.5">
+            <div class="text-xs font-black text-slate-800">場地 ${c + 1}</div>
+            <div class="w-28 h-28" data-qr-court="${c + 1}"></div>
+            <div class="flex gap-1">
+              <button onclick="copyScorerLink(${c + 1})" class="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-[11px] font-black border border-sky-200">複製連結</button>
+              <a href="${scorerUrl(c + 1)}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-600 text-[11px] font-bold border border-slate-200">開啟</a>
+            </div>
+          </div>`).join('')}
+      </div>`;
+    fillQrCodes();
+  }
+
+  let onlineStatus = { ok: false, msg: '' };
+  window.publishScheduleOnline = async function () {
+    if (!sched) return;
+    const btn = document.getElementById('sched-online-btn');
+    if (btn) { btn.disabled = true; btn.textContent = '開啟中…'; }
+    const online = sched.online || { key: randomToken(16), tokens: Array.from({ length: sched.courts }, () => randomToken(12)) };
+    try {
+      await schedRpc('pickle_sched_publish', { p_id: sched.id, p_key: online.key, p_tokens: online.tokens, p_data: publicData() });
+      sched.online = online;
+      sched.remote = sched.remote || {};
+      saveSchedule();
+      onlineStatus = { ok: true, msg: '' };
+      render();
+      startPolling();
+      showToast('已開啟線上記分，請記分員掃描各場地的 QR Code', 'success');
+    } catch (e) {
+      if (btn) { btn.disabled = false; btn.textContent = '開啟線上記分'; }
+      showToast(e.status === 404 ? '雲端尚未設定記分功能（需先執行 supabase/scorer.sql）' : '無法連線，請確認網路後再試一次', 'error');
+    }
+  };
+
+  window.copyScorerLink = async function (court) {
+    const url = scorerUrl(court);
+    try { await navigator.clipboard.writeText(url); showToast(`已複製場地 ${court} 的記分連結`, 'success'); }
+    catch (e) { window.prompt('複製這個連結傳給記分員：', url); }
+  };
+
+  function remoteHtml(r, c) {
+    const rm = sched && sched.remote && sched.remote[`${r}-${c}`];
+    if (!rm) return '';
+    const [a, b] = scoreOf(r, c);
+    const manual = sched.manual && sched.manual[`${r}-${c}`];
+    if (!rm.final) return `<span class="sched-live">● 進行中 ${rm.a}:${rm.b}</span>`;
+    if (manual && (a !== rm.a || b !== rm.b)) {
+      return `<button class="sched-conflict" onclick="acceptRemoteScore(${r}, ${c})">📱 記分員回報 ${rm.a}:${rm.b}・採用</button>`;
+    }
+    return `<span class="sched-from">📱 記分員</span>`;
+  }
+  function updateRemoteCell(r, c) {
+    const node = document.getElementById(`sched-remote-${r}-${c}`);
+    if (node) node.innerHTML = remoteHtml(r, c);
+    const inputs = document.querySelectorAll(`input[aria-label="第 ${r + 1} 輪場地 ${c + 1} 比分"]`);
+    const v = scoreOf(r, c);
+    inputs.forEach((inp, side) => {
+      if (document.activeElement !== inp) inp.value = v[side] == null ? '' : v[side];
+    });
+  }
+  window.acceptRemoteScore = function (r, c) {
+    const rm = sched.remote[`${r}-${c}`];
+    if (!rm) return;
+    sched.scores[`${r}-${c}`] = [rm.a, rm.b];
+    delete sched.manual[`${r}-${c}`];
+    saveSchedule();
+    updateRemoteCell(r, c);
+    renderProgress();
+  };
+
+  // 收回各場地的比分：完賽比分自動填入（主辦人手動輸入的除外），進行中的只顯示
+  async function pollScores() {
+    if (!sched || !sched.online) return;
+    const id = sched.id;
+    try {
+      const rows = await schedRpc('pickle_sched_scores', { p_id: id, p_key: sched.online.key });
+      if (!sched || sched.id !== id) return;
+      if (rows == null) { onlineStatus = { ok: false, msg: '雲端找不到這份賽程，請重新開啟線上記分' }; renderOnline(); return; }
+      sched.scores = sched.scores || {};
+      sched.manual = sched.manual || {};
+      sched.remote = sched.remote || {};
+      let changed = false;
+      rows.forEach(row => {
+        const r = row.round - 1, c = row.court - 1;
+        if (!sched.list[r] || !sched.list[r].matches[c]) return;
+        const k = `${r}-${c}`;
+        const prev = sched.remote[k];
+        if (prev && prev.ms === row.client_ms) return;
+        sched.remote[k] = { a: row.a, b: row.b, final: row.final, ms: row.client_ms };
+        if (row.final && !sched.manual[k]) sched.scores[k] = [row.a, row.b];
+        changed = true;
+        updateRemoteCell(r, c);
+      });
+      if (changed) { saveSchedule(); renderProgress(); }
+      if (!onlineStatus.ok) { onlineStatus = { ok: true, msg: '' }; renderOnline(); }
+    } catch (e) {
+      if (onlineStatus.ok || !onlineStatus.msg) { onlineStatus = { ok: false, msg: '連線中斷，重試中…' }; renderOnline(); }
+    }
+  }
+  let pollTimer = null;
+  function startPolling() {
+    clearInterval(pollTimer);
+    if (!sched || !sched.online) return;
+    pollScores();
+    pollTimer = setInterval(() => {
+      const open = !document.getElementById('schedule-modal').classList.contains('hidden');
+      if (open && !document.hidden) pollScores();
+    }, 4000);
+  }
+  function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
+
   // ---------- 對外函式 ----------
   window.openScheduleModal = function () {
     ensureModal();
     render();
     document.getElementById('schedule-modal').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
+    startPolling();
   };
   window.closeScheduleModal = function () {
     document.getElementById('schedule-modal').classList.add('hidden');
     document.body.style.overflow = '';
+    stopPolling();
   };
   window.setScheduleCourts = function (c) {
     const n = readRoster().names.length;
@@ -358,7 +557,10 @@
 
   window.generateSchedule = function () {
     const roster = readRoster();
-    if (sched && sched.scores && Object.keys(sched.scores).length && !window.confirm('重新分配會清除目前已輸入的比分，確定嗎？')) return;
+    const hasScores = sched && sched.scores && Object.keys(sched.scores).length;
+    if ((hasScores || (sched && sched.online)) && !window.confirm(
+      (hasScores ? '重新分配會清除目前已輸入的比分' : '重新分配後') +
+      (sched.online ? '，原本發給記分員的 QR Code 也會失效' : '') + '，確定嗎？')) return;
     if (roster.names.length < opts.courts * 4) {
       showToast(`${opts.courts} 個場地至少需要 ${opts.courts * 4} 人！`, 'warning');
       return;
@@ -373,11 +575,15 @@
       venue: meta.venue.trim(),
       date: new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' }),
       rule: ruleLabel(),
+      target: appState.targetScore || 11,
+      winRule: getWinRule(),
       createdAt: Date.now(),
       id: randomToken(6),
       scores: {},
       list: res.rounds
     };
+    stopPolling();
+    onlineStatus = { ok: false, msg: '' };
     saveSchedule();
     render();
     const g = res.games;
